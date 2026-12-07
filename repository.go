@@ -61,10 +61,10 @@ func (r *Repository[T]) Create(ctx context.Context, doc T) (any, error) {
 	result, err := observeWrite(ctx, r, WriteIntent{Kind: Creating, BatchSize: 1}, nil, nil, []any{value}, func() (*mongo.InsertOneResult, error) {
 		return r.collection.InsertOne(ctx, value)
 	})
-	if err != nil {
+	if result == nil {
 		return nil, err
 	}
-	return result.InsertedID, nil
+	return result.InsertedID, err
 }
 func (r *Repository[T]) InsertMany(ctx context.Context, docs []T) ([]any, error) {
 	if len(docs) == 0 {

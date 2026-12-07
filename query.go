@@ -119,6 +119,13 @@ func (q Query[T]) check() error {
 	}
 	return nil
 }
+func (q Query[T]) checkContext(ctx context.Context) error {
+	if err := q.check(); err != nil {
+		return err
+	}
+	return checkTransactionContext(ctx, q.repo.collection.Database().Client())
+}
+
 func (q Query[T]) effectiveLimit() int64 {
 	if q.limit == 0 {
 		return DefaultLimit
@@ -132,7 +139,7 @@ func closeCursor(ctx context.Context, cursor *mongo.Cursor) {
 }
 
 func (q Query[T]) Get(ctx context.Context) ([]T, error) {
-	if err := q.check(); err != nil {
+	if err := q.checkContext(ctx); err != nil {
 		return nil, err
 	}
 	opts := options.Find().SetLimit(q.effectiveLimit()).SetSkip(q.skip)
@@ -153,7 +160,7 @@ func (q Query[T]) Get(ctx context.Context) ([]T, error) {
 }
 func (q Query[T]) First(ctx context.Context) (T, error) {
 	var out T
-	if err := q.check(); err != nil {
+	if err := q.checkContext(ctx); err != nil {
 		return out, err
 	}
 	opts := options.FindOne().SetSkip(q.skip)
@@ -169,7 +176,7 @@ func (q Query[T]) First(ctx context.Context) (T, error) {
 
 // Count returns total matches, ignoring limit, skip and sort.
 func (q Query[T]) Count(ctx context.Context) (int64, error) {
-	if err := q.check(); err != nil {
+	if err := q.checkContext(ctx); err != nil {
 		return 0, err
 	}
 	return q.repo.collection.CountDocuments(ctx, q.filter())

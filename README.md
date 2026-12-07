@@ -1,6 +1,6 @@
 # Laravel Go MongoDB
 
-An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. This is a v0.4 development snapshot, not production-ready or a drop-in replacement for the PHP MongoDB integration.
+An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. This is a v1.0 development candidate, not production-ready or a drop-in replacement for the PHP MongoDB integration.
 
 ## Requirements
 
@@ -307,4 +307,35 @@ not support upsert; an explicit filter is required. A decode error can follow
 a successful write. Observer events report matched count, not modified count
 (which the command does not expose); use an outbox for after-commit effects.
 
-See [architecture and roadmap](docs/architecture.md). License: MIT.
+## v1.0 candidate: transactions and Laravel integration
+
+Use `mongodb.New().WithMigrations("default", migrations...)` in Laravel's
+package list. Commands: `laravel mongodb:migrate --connection=default`,
+`laravel mongodb:status --connection=default`, and
+`laravel mongodb:rollback --connection=default --steps=1 --confirm`.
+These commands use the independent MongoDB journal rather than SQL migrations.
+
+For a host constructed with `laravel.New`, call
+`mongodb.CloseApplication(ctx, app)` after draining requests/workers; the helper
+closes both the ODM and Laravel. Laravel Go v0.2 does not expose a general
+package shutdown hook; `laravel.Run` does not automatically close the ODM.
+Do not use periodic ticks to close live pools.
+
+`Service.Transaction` rejects nested sessions. A managed transaction context
+is bound to one client; use it for every operation and do not share it across
+goroutines. `mongodb.AfterCommit(tx, callback)` and
+`ModelObserver.AfterCommit` run only after successful acknowledged completion
+(outside a session) or after the managed transaction commits. Failed/retried
+attempts discard queued callbacks. Callbacks are in-process, synchronous and
+not durable. On callback failure a `*mongodb.PostCommitError` is returned:
+the database write is already committed, so do not blindly retry it. A driver
+commit error may itself represent an ambiguous outcome; reconcile before retry.
+Use a transactional outbox for durable external effects.
+
+`WhereAny` adds grouped OR filters without bypassing global predicates;
+`WhereIn`, `WhereExists`, and `Exists` provide additional query helpers.
+`MorphTo` loads polymorphic references in batches using an explicit
+discriminator-to-query allowlist and a shared result DTO.
+
+See [migration guide](docs/php-migration.md), [security](SECURITY.md), and
+[release checklist](docs/release.md). See [architecture and roadmap](docs/architecture.md). License: MIT.

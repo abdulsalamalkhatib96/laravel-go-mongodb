@@ -91,6 +91,9 @@ func loadRelated[T any, K RelationID](ctx context.Context, q Query[T], field str
 	if err := checkRelationQuery(q, field); err != nil {
 		return nil, err
 	}
+	if err := q.checkContext(ctx); err != nil {
+		return nil, err
+	}
 	if key == nil {
 		return nil, ErrInvalidQuery
 	}

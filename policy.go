@@ -264,10 +264,10 @@ func (q Query[T]) softDelete(ctx context.Context, many bool) (*mongo.DeleteResul
 		}
 		return q.repo.collection.UpdateOne(ctx, filter, update)
 	})
-	if err != nil {
+	if result == nil {
 		return nil, err
 	}
-	return &mongo.DeleteResult{DeletedCount: result.ModifiedCount, Acknowledged: result.Acknowledged}, nil
+	return &mongo.DeleteResult{DeletedCount: result.ModifiedCount, Acknowledged: result.Acknowledged}, err
 }
 
 func (q Query[T]) RestoreOne(ctx context.Context) (*mongo.UpdateResult, error) {

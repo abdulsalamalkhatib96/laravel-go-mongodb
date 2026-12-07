@@ -2,6 +2,7 @@ package mongodb
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -57,16 +58,19 @@ type WriteOutcome struct {
 // Before may veto a write; After runs once the driver returns, including on error.
 // No After callback is fired on local validation failure or a Before veto.
 // Callbacks may run again on a transaction retry and must be concurrency-safe.
-// After is NOT after-commit; use a transactional outbox for external side effects.
+// After is NOT after-commit. AfterCommit runs after acknowledged successful writes
+// outside sessions, or after the managed transaction commits. It is not durable;
+// use a transactional outbox for reliable external side effects.
 // Do not recursively write through the same observer-enabled repository.
 type ModelObserver struct {
 	Before func(context.Context, WriteIntent) error
-	After  func(context.Context, WriteIntent, WriteOutcome)
+	After       func(context.Context, WriteIntent, WriteOutcome)
+	AfterCommit func(context.Context, WriteIntent, WriteOutcome) error
 }
 
 func WithModelObserver(observer ModelObserver) CollectionOption {
 	return func(p *collectionPolicy) error {
-		if observer.Before == nil && observer.After == nil {
+		if observer.Before == nil && observer.After == nil && observer.AfterCommit == nil {
 			return ErrInvalidQuery
 		}
 		p.observers = append(p.observers, observer)
@@ -112,10 +116,19 @@ func makeIntent[T any](r *Repository[T], intent WriteIntent, filter, update bson
 }
 
 func observeWrite[T, R any](ctx context.Context, r *Repository[T], intent WriteIntent, filter, update bson.D, docs []any, run func() (R, error)) (R, error) {
+	var zero R
+	attempt := transactionFrom(ctx)
+	if attempt != nil && (attempt.client != r.collection.Database().Client() || !attempt.active() || mongo.SessionFromContext(ctx) == nil) {
+		return zero, ErrTransactionContext
+	}
 	if len(r.policy.observers) == 0 {
 		return run()
 	}
-	var zero R
+	for _, observer := range r.policy.observers {
+		if observer.AfterCommit != nil && attempt == nil && mongo.SessionFromContext(ctx) != nil {
+			return zero, ErrUnmanagedSession
+		}
+	}
 	intent, err := makeIntent(r, intent, filter, update, docs)
 	if err != nil {
 		return zero, err
@@ -132,6 +145,27 @@ func observeWrite[T, R any](ctx context.Context, r *Repository[T], intent WriteI
 	for _, observer := range r.policy.observers {
 		if observer.After != nil {
 			observer.After(ctx, intent.clone(), outcome)
+		}
+	}
+	if err == nil && outcome.Acknowledged {
+		var failures []error
+		for _, observer := range r.policy.observers {
+			if observer.AfterCommit == nil {
+				continue
+			}
+			callback := observer.AfterCommit
+			snapshot := intent.clone()
+			hook := func(ctx context.Context) error { return callback(ctx, snapshot, outcome) }
+			if attempt != nil {
+				if e := attempt.add(hook); e != nil {
+					failures = append(failures, e)
+				}
+			} else if e := runCommitHook(ctx, hook); e != nil {
+				failures = append(failures, e)
+			}
+		}
+		if len(failures) > 0 {
+			return result, &PostCommitError{Err: errors.Join(failures...)}
 		}
 	}
 	return result, err

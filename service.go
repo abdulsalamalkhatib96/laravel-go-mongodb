@@ -136,6 +136,9 @@ func (s *Service) Transaction(ctx context.Context, fn func(tx context.Context) e
 	if fn == nil {
 		return errors.New("mongodb: nil transaction callback")
 	}
+	if mongo.SessionFromContext(ctx) != nil || transactionFrom(ctx) != nil {
+		return ErrNestedTransaction
+	}
 	client, err := s.Client()
 	if err != nil {
 		return err
@@ -149,6 +152,18 @@ func (s *Service) Transaction(ctx context.Context, fn func(tx context.Context) e
 		defer cancel()
 		session.EndSession(cleanup)
 	}()
-	_, err = session.WithTransaction(ctx, func(tx context.Context) (any, error) { return nil, fn(tx) })
-	return err
+	var committed *transactionAttempt
+	_, err = session.WithTransaction(ctx, func(tx context.Context) (any, error) {
+		attempt := &transactionAttempt{client: client}
+		committed = attempt
+		defer attempt.seal()
+		return nil, fn(context.WithValue(tx, transactionKey{}, attempt))
+	})
+	if err != nil {
+		return err
+	}
+	if committed == nil {
+		return errors.New("mongodb: transaction completed without callback")
+	}
+	return committed.dispatch(ctx)
 }
