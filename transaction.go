@@ -21,7 +21,9 @@ type PostCommitError struct {
 	Err error
 }
 
-func (e *PostCommitError) Error() string { return "mongodb: committed; after-commit callback failed: " + e.Err.Error() }
+func (e *PostCommitError) Error() string {
+	return "mongodb: committed; after-commit callback failed: " + e.Err.Error()
+}
 func (e *PostCommitError) Unwrap() error { return e.Err }
 
 type transactionKey struct{}

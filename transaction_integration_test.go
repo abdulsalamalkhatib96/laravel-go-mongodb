@@ -18,7 +18,7 @@ func TestManagedTransaction(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	s, err := db.NewService(db.Config{URI: uri, Database: "odm_tx_" + bson.NewObjectID().Hex(), OperationTimeout: 10*time.Second})
+	s, err := db.NewService(db.Config{URI: uri, Database: "odm_tx_" + bson.NewObjectID().Hex(), OperationTimeout: 10 * time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
