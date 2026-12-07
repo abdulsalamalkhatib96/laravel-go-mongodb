@@ -78,7 +78,7 @@ func checkRelationQuery[T any](q Query[T], field string) error {
 	if err := q.check(); err != nil {
 		return err
 	}
-	if !validField(field) || q.limit != 0 || q.skip != 0 {
+	if !validField(field) || q.limit != 0 || q.skip != 0 || len(q.projection) != 0 {
 		return ErrInvalidQuery
 	}
 	return nil

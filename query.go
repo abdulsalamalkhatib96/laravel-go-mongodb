@@ -25,6 +25,7 @@ type Query[T any] struct {
 	err            error
 	visibility     trashVisibility
 	disabledScopes []string
+	projection     bson.D
 }
 
 func validField(field string) bool {
@@ -138,6 +139,9 @@ func (q Query[T]) Get(ctx context.Context) ([]T, error) {
 	if len(q.sort) > 0 {
 		opts.SetSort(q.sort)
 	}
+	if len(q.projection) > 0 {
+		opts.SetProjection(q.projection)
+	}
 	cursor, err := q.repo.collection.Find(ctx, q.filter(), opts)
 	if err != nil {
 		return nil, err
@@ -155,6 +159,9 @@ func (q Query[T]) First(ctx context.Context) (T, error) {
 	opts := options.FindOne().SetSkip(q.skip)
 	if len(q.sort) > 0 {
 		opts.SetSort(q.sort)
+	}
+	if len(q.projection) > 0 {
+		opts.SetProjection(q.projection)
 	}
 	err := q.repo.collection.FindOne(ctx, q.filter(), opts).Decode(&out)
 	return out, err
@@ -174,8 +181,8 @@ func (q Query[T]) writeCheck() error {
 	if len(q.filters) == 0 {
 		return ErrUnsafeWrite
 	}
-	if q.skip != 0 || q.limit != 0 || len(q.sort) != 0 {
-		return q.invalid("write queries cannot have sort, skip or limit").err
+	if q.skip != 0 || q.limit != 0 || len(q.sort) != 0 || len(q.projection) != 0 {
+		return q.invalid("write queries cannot have sort, skip, limit or projection").err
 	}
 	return nil
 }

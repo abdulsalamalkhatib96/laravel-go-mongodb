@@ -20,7 +20,7 @@ func (q Query[T]) PaginateObjectID(ctx context.Context, after string, size int64
 	if err := q.check(); err != nil {
 		return page, err
 	}
-	if size < 1 || size > MaxLimit || id == nil || q.limit != 0 || q.skip != 0 || len(q.sort) != 0 {
+	if size < 1 || size > MaxLimit || id == nil || q.limit != 0 || q.skip != 0 || len(q.sort) != 0 || len(q.projection) != 0 {
 		return page, ErrInvalidQuery
 	}
 	if after != "" {

@@ -106,7 +106,7 @@ func AggregateQueryAs[Out, In any](ctx context.Context, q Query[In], pipeline mo
 	if err := q.check(); err != nil {
 		return nil, err
 	}
-	if q.limit != 0 || q.skip != 0 || len(q.sort) != 0 {
+	if q.limit != 0 || q.skip != 0 || len(q.sort) != 0 || len(q.projection) != 0 {
 		return nil, ErrInvalidQuery
 	}
 	filter := q.filter()

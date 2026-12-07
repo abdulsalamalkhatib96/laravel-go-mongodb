@@ -1,6 +1,6 @@
 # Laravel Go MongoDB
 
-An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. This is a v0.3 development snapshot, not production-ready or a drop-in replacement for the PHP MongoDB integration.
+An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. This is a v0.4 development snapshot, not production-ready or a drop-in replacement for the PHP MongoDB integration.
 
 ## Requirements
 
@@ -218,5 +218,93 @@ stages bypass observers. Do not recursively write through the same observer.
 Callbacks can repeat on transaction retries; use a transactional outbox for
 external effects. No automatic after-commit dispatch, observer mutation of model
 payloads, or Laravel-wide event bus integration is provided in this release.
+
+## v0.4: schema, migrations and advanced queries
+
+### Schema and indexes
+
+```go
+schema, err := mongodb.NewSchema(service)
+if err != nil { return err }
+plan, err := schema.ReconcileIndexes(ctx, "wallets",
+    mongodb.IndexSpec{
+        Name: "player_currency",
+        Keys: bson.D{{Key: "player_id", Value: 1}, {Key: "currency", Value: 1}},
+        Unique: true,
+    },
+)
+```
+
+`CreateCollection` optionally accepts a BSON validator; `SetValidator` explicitly
+uses collMod. `PlanIndexes` is read-only and classifies missing, unchanged,
+conflicting and extra indexes. `ReconcileIndexes` creates/validates desired
+indexes and never drops extras. A same-name conflicting definition stops
+reconciliation before creation. MongoDB is authoritative for server conflicts,
+equivalent index names and concurrent DDL; a failed server command can have
+partial effects. Comparison is conservative for partial filters and unknown
+options. Supported keys are ascending/descending, with optional unique, sparse,
+TTL and partial filters. Use explicit `DropIndex` or `DropCollection` only
+after reviewing data loss and deployment impact. Neither wildcard drops nor
+drops of internal migration collections are permitted by this API.
+
+### Migrations
+
+```go
+m, err := mongodb.NewMigrator(service, mongodb.Migration{
+    ID: "20261207_000001_wallets",
+    Checksum: "wallets-v1",
+    Up: func(ctx context.Context, s *mongodb.Schema) error {
+        return s.CreateCollection(ctx, "wallets", nil)
+    },
+    Down: func(ctx context.Context, s *mongodb.Schema) error {
+        return s.DropCollection(ctx, "wallets")
+    },
+})
+if err != nil { return err }
+return m.Up(ctx)
+```
+
+Run from a deployment command, never every application boot. Use immutable
+lexically ordered IDs and application-provided immutable checksums (prefer a
+digest of the migration definition). Each database has its own majority-written
+journal and unique persistent lock. `Status` returns history, and `Rollback(ctx,
+n)` reverses the latest n migrations in reverse order; missing Down callbacks
+are rejected before reversal. DDL is not atomic with the journal. Applying and
+rolling_back states are persisted before callbacks. The lock is deliberately
+non-expiring: errors or crashes retain it rather than risking concurrent DDL.
+A caller must not run migrations inside a session.
+
+**Recovery:** inspect `LockInfo`, confirm the old process and server-side
+commands have stopped, then `RecoverLock(ctx, owner)` with the exact owner
+token. Inspect the history and actual database; manually repair partial effects.
+`ResolveDirty(ctx, id, applied)` changes the last dirty record only after
+verification (true = Up effects present, false = absent). Never use recovery
+as an automatic timeout mechanism. A migration error, including a preflight
+error, retains the lock. Recovery is an operator-only action and should be
+serialized with deployment. Callbacks must be synchronous; do not spawn DDL
+workers. Application-defined rollback logic may destroy data: back up first.
+
+### Projections, streaming and atomic update
+
+```go
+rows, err := repo.Query().Select("currency", "balance").Limit(50).Get(ctx)
+err = repo.Query().Where("currency", "AED").Stream(ctx, 500, func(w Wallet) error {
+    // process one document
+    return nil
+})
+updated, err := repo.Query().Where("_id", id).WhereOp("balance", "$gte", debit).
+    FindAndUpdate(ctx, bson.D{{Key: "$inc", Value: bson.D{{Key: "balance", Value: negativeDebit}}}}, true)
+```
+
+Select/Exclude replace the previous projection; Project allows 0/1 and the
+_id exception to mixed modes. Projected structs are partial. Relationship
+loaders, aggregate input queries and ObjectID pagination reject projections
+to avoid missing keys or ambiguous semantics. Stream has no implicit limit
+and closes its cursor on cancellation, decoding failure or callback error.
+FindAndUpdate is a single atomic MongoDB command, respects scopes, timestamps,
+soft deletes and observers, and returns the requested pre/post image. It does
+not support upsert; an explicit filter is required. A decode error can follow
+a successful write. Observer events report matched count, not modified count
+(which the command does not expose); use an outbox for after-commit effects.
 
 See [architecture and roadmap](docs/architecture.md). License: MIT.

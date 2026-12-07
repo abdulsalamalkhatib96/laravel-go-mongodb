@@ -15,6 +15,7 @@ type WriteKind string
 const (
 	Creating      WriteKind = "create"
 	Updating      WriteKind = "update"
+	FindingAndUpdating WriteKind = "find_and_update"
 	Deleting      WriteKind = "delete"
 	SoftDeleting  WriteKind = "soft_delete"
 	Restoring     WriteKind = "restore"
@@ -139,6 +140,8 @@ func observeWrite[T, R any](ctx context.Context, r *Repository[T], intent WriteI
 func writeOutcome(result any, err error) WriteOutcome {
 	out := WriteOutcome{Err: err}
 	switch v := result.(type) {
+	case atomicWriteResult:
+		out.Acknowledged, out.Matched = v.acknowledged, v.matched
 	case *mongo.InsertOneResult:
 		if v != nil {
 			out.Acknowledged = v.Acknowledged
