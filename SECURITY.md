@@ -1,6 +1,6 @@
 # Security policy
 
-This is an unreleased development candidate. Do not treat it as audited.
+This is a pre-1.0 beta. Do not treat it as independently audited. Report issues affecting the latest published beta version.
 
 Report vulnerabilities privately using GitHub private vulnerability reporting
 if enabled, or contact the repository owner privately. Do not include real

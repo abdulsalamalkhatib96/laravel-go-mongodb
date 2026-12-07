@@ -1,17 +1,22 @@
 # Laravel Go MongoDB
 
-An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. This is a v1.0 development candidate, not production-ready or a drop-in replacement for the PHP MongoDB integration.
+[![Go CI](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml/badge.svg)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/abdulsalamalkhatib96/laravel-go-mongodb.svg)](https://pkg.go.dev/github.com/abdulsalamalkhatib96/laravel-go-mongodb)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Releases](https://img.shields.io/github/v/release/abdulsalamalkhatib96/laravel-go-mongodb?include_prereleases)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/releases)
+
+An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. The first public version is v0.9.0 (beta). Laravel Go is itself pre-1.0. The API may change before v1.0; validate on staging before production. This is not a drop-in replacement for the PHP MongoDB integration.
 
 ## Requirements
 
 - Go 1.27; Laravel Go v0.2.0; MongoDB Go Driver v2.10.1.
-- MongoDB 4.4+ as supported by the driver; MongoDB 8.0 is the proposed CI target.
+- MongoDB 7.0 and 8.0 are tested targets, including replica-set transaction checks. Other versions are not certified.
 - A replica set or sharded deployment for transactions.
 
-## Install (after the repository is published)
+## Install v0.9.0
 
 ```sh
-go get github.com/abdulsalamalkhatib96/laravel-go-mongodb
+go get github.com/abdulsalamalkhatib96/laravel-go-mongodb@v0.9.0
 ```
 
 In `.env`:
@@ -33,7 +38,7 @@ import (
 // Packages: []laravel.Package{mongodb.New()},
 ```
 
-The package registers an application-local `*mongodb.Service`. Resolve it from a Laravel request/job context using `mongodb.From(ctx)`. The client is initialized lazily and reused. Keep the service for the application lifetime; call `service.Close(shutdownCtx)` explicitly after draining requests and workers. Automatic framework shutdown wiring is not implemented yet. You can also construct a service directly with `NewService(Config{...})`.
+The package registers an application-local `*mongodb.Service`. Resolve it from a Laravel request/job context using `mongodb.From(ctx)`. The client is initialized lazily and reused. Keep the service for the application lifetime; call `service.Close(shutdownCtx)` explicitly after draining requests and workers. Use RunApplication for automatic host-owned shutdown; see the lifecycle section below. You can also construct a service directly with `NewService(Config{...})`.
 
 ## Example
 
@@ -87,9 +92,9 @@ go test -race ./...
 MONGODB_TEST_URI=mongodb://localhost:27017 go test -race ./...
 ```
 
-Integration tests create and remove a uniquely named temporary database. Never use production credentials. The CI workflow provisions MongoDB and runs unit/integration tests; Check the Actions run for the specific commit before using it. Generate and commit `go.sum` after the first successful `go mod tidy`.
+Integration tests create and remove a uniquely named temporary database. Never use production credentials. The CI workflow provisions MongoDB and runs unit/integration tests; check the Actions run for the specific commit before using it. Dependencies are locked in `go.mod` and `go.sum`; CI verifies that tidying does not change either file.
 
-## v0.2: named connections and collection policies
+## Named connections and collection policies
 
 Configure named pools at registration (the default still uses the original environment variables):
 
@@ -156,7 +161,7 @@ native bulk result, not deletes. Arbitrary replacement writes, update pipelines,
 and unrestricted upserts are not part of the managed API; use Raw only with
 deliberate handling of policies.
 
-## v0.3: relationships and model events
+## Relationships and model events
 
 Relationships use explicit typed keys and separate indexed queries, rather than
 reflective lazy loading. The supplied child and pivot queries retain global
@@ -186,7 +191,7 @@ ordersByUser, err := mongodb.HasMany(ctx, users, orders.Query().OrderBy("_id", 1
 - `EagerLoad(ctx, parentQuery, loaders...)` loads parents once then invokes
   typed loader callbacks sequentially. Attach results to slice elements explicitly.
   Nested relations can be loaded in a callback using the same batched functions.
-  No automatic relationship persistence, cascade, or polymorphic/morph resolver.
+  No automatic relationship persistence or cascade. Polymorphic loaders are described below.
   Use consistent connection/session for transactional reads; cross-collection
   reads outside a transaction are not an atomic snapshot.
 
@@ -216,10 +221,10 @@ operations emit one event per batch; BulkWrite exposes logical operation kinds
 but not per-item payloads or callbacks. Raw driver writes and aggregation write
 stages bypass observers. Do not recursively write through the same observer.
 Callbacks can repeat on transaction retries; use a transactional outbox for
-external effects. No automatic after-commit dispatch, observer mutation of model
-payloads, or Laravel-wide event bus integration is provided in this release.
+external effects. AfterCommit callbacks are available as described below. Observer mutation of model
+payloads and Laravel-wide event bus integration are not provided.
 
-## v0.4: schema, migrations and advanced queries
+## Schema, migrations and advanced queries
 
 ### Schema and indexes
 
@@ -307,7 +312,7 @@ not support upsert; an explicit filter is required. A decode error can follow
 a successful write. Observer events report matched count, not modified count
 (which the command does not expose); use an outbox for after-commit effects.
 
-## v1.0 candidate: transactions and Laravel integration
+## Transactions and Laravel integration
 
 Use `mongodb.New().WithMigrations("default", migrations...)` in Laravel's
 package list. Commands: `go run . mongodb:migrate --connection=default`,
@@ -342,3 +347,7 @@ Inverse polymorphic relationships use `MorphOne`, `MorphMany` and
 
 See [migration guide](docs/php-migration.md), [security](SECURITY.md), and
 [release checklist](docs/release.md) and [benchmark procedure](docs/benchmarks.md). See [architecture and roadmap](docs/architecture.md). License: MIT.
+
+## Feedback and contributions
+
+This beta is intended for real-world evaluation. Report bugs and compatibility issues through [GitHub Issues](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) for reproduction and test guidance; use [SECURITY.md](SECURITY.md) for private vulnerability reports. See [CHANGELOG.md](CHANGELOG.md) for the first release's scope.

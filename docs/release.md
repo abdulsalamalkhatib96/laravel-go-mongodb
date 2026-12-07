@@ -1,6 +1,6 @@
 # Release gates
 
-The main branch is a release candidate. Do not publish v1.0.0 before reviewing
+The first public release is planned as v0.9.0 (beta). Do not publish v1.0.0 before reviewing
 the exact commit and checking all required CI jobs.
 
 - Go module dependencies must be committed and go mod tidy must produce no diff.
@@ -16,8 +16,6 @@ MongoDB server 7.0 and 8.0. Only combinations with successful CI evidence
 are tested; other versions are not certified. Laravel Go is pre-1.0, so
 upstream changes can require integration updates.
 
-The release workflow is manual and checks a successful Go CI run on the
-selected exact main commit before publishing. The operator must complete the
-manual review first. Release notes must identify the supported scope.
+The first v0.9.0 release is authorized by the explicit release commit and published only after all jobs in that commit's CI run succeed. Subsequent releases use the manual release workflow, which verifies a successful Go CI run on the selected exact main commit. The operator must complete the appropriate manual review first. Never move or reuse a published tag.
 
 See [benchmark procedure](benchmarks.md) for reproducible measurements.

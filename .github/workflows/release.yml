@@ -33,7 +33,7 @@ jobs:
           REVIEWED_SHA: ${{ inputs.reviewed_sha }}
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^v1\.[0-9]+\.[0-9]+$ ]]
+          [[ "$VERSION" =~ ^v[01]\.[0-9]+\.[0-9]+$ ]]
           [[ "$REVIEWED_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$REVIEWED_SHA" = "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$REVIEWED_SHA"
@@ -45,4 +45,6 @@ jobs:
           else
             test "$?" -eq 2
           fi
-          gh release create "$VERSION" --target "$REVIEWED_SHA" --title "$VERSION" --generate-notes
+          args=()
+          if [[ "$VERSION" == v0.* ]]; then args+=(--prerelease); fi
+          gh release create "$VERSION" --target "$REVIEWED_SHA" --title "$VERSION" --generate-notes "${args[@]}"
