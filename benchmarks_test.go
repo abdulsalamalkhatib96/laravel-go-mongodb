@@ -67,7 +67,7 @@ func relationFixture(t testing.TB, n int) (*Repository[benchmarkChild], []string
 	return repo, parents, &finds
 }
 
-func benchmarkParentKey(id string) (string, bool)        { return id, true }
+func benchmarkParentKey(id string) (string, bool)       { return id, true }
 func benchmarkChildKey(c benchmarkChild) (string, bool) { return c.Parent, true }
 
 func TestBatchedRelationCommandCount(t *testing.T) {
