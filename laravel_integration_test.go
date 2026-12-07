@@ -36,7 +36,7 @@ func TestLaravelCommandsAndLifecycle(t *testing.T) {
 	app, err := laravel.New(laravel.Options{
 		Config: laraveltest.Config(),
 		Env: config.NewEnv(map[string]string{
-			"MONGODB_URI": uri,
+			"MONGODB_URI":      uri,
 			"MONGODB_DATABASE": "odm_laravel_" + bson.NewObjectID().Hex(),
 		}),
 		Packages: []laravel.Package{pkg},

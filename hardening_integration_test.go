@@ -19,7 +19,7 @@ func TestManagedTransactionRetry(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
-	s, err := db.NewService(db.Config{URI: uri, Database: "odm_retry_" + bson.NewObjectID().Hex(), OperationTimeout: 5*time.Second})
+	s, err := db.NewService(db.Config{URI: uri, Database: "odm_retry_" + bson.NewObjectID().Hex(), OperationTimeout: 5 * time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,8 +82,8 @@ func TestManagedTransactionRetry(t *testing.T) {
 }
 
 type morphRow struct {
-	ID string `bson:"_id"`
-	Type string `bson:"type"`
+	ID    string `bson:"_id"`
+	Type  string `bson:"type"`
 	Owner string `bson:"owner"`
 }
 
@@ -94,7 +94,7 @@ func TestMorphRelations(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	s, err := db.NewService(db.Config{URI: uri, Database: "odm_morph_" + bson.NewObjectID().Hex(), OperationTimeout: 5*time.Second})
+	s, err := db.NewService(db.Config{URI: uri, Database: "odm_morph_" + bson.NewObjectID().Hex(), OperationTimeout: 5 * time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
