@@ -200,7 +200,10 @@ func (q Query[T]) UpdateOne(ctx context.Context, update bson.D) (*mongo.UpdateRe
 	if err != nil {
 		return nil, err
 	}
-	return q.repo.collection.UpdateOne(ctx, q.filter(), prepared)
+	filter := q.filter()
+	return observeWrite(ctx, q.repo, WriteIntent{Kind: Updating, Many: false}, filter, prepared, nil, func() (*mongo.UpdateResult, error) {
+		return q.repo.collection.UpdateOne(ctx, filter, prepared)
+	})
 }
 func (q Query[T]) UpdateMany(ctx context.Context, update bson.D) (*mongo.UpdateResult, error) {
 	if err := q.writeCheck(); err != nil {
@@ -210,7 +213,10 @@ func (q Query[T]) UpdateMany(ctx context.Context, update bson.D) (*mongo.UpdateR
 	if err != nil {
 		return nil, err
 	}
-	return q.repo.collection.UpdateMany(ctx, q.filter(), prepared)
+	filter := q.filter()
+	return observeWrite(ctx, q.repo, WriteIntent{Kind: Updating, Many: true}, filter, prepared, nil, func() (*mongo.UpdateResult, error) {
+		return q.repo.collection.UpdateMany(ctx, filter, prepared)
+	})
 }
 func (q Query[T]) DeleteOne(ctx context.Context) (*mongo.DeleteResult, error) {
 	if err := q.writeCheck(); err != nil {
@@ -219,7 +225,10 @@ func (q Query[T]) DeleteOne(ctx context.Context) (*mongo.DeleteResult, error) {
 	if q.repo.policy.softDeletes {
 		return q.softDelete(ctx, false)
 	}
-	return q.repo.collection.DeleteOne(ctx, q.filter())
+	filter := q.filter()
+	return observeWrite(ctx, q.repo, WriteIntent{Kind: Deleting, Many: false}, filter, nil, nil, func() (*mongo.DeleteResult, error) {
+		return q.repo.collection.DeleteOne(ctx, filter)
+	})
 }
 func (q Query[T]) DeleteMany(ctx context.Context) (*mongo.DeleteResult, error) {
 	if err := q.writeCheck(); err != nil {
@@ -228,5 +237,8 @@ func (q Query[T]) DeleteMany(ctx context.Context) (*mongo.DeleteResult, error) {
 	if q.repo.policy.softDeletes {
 		return q.softDelete(ctx, true)
 	}
-	return q.repo.collection.DeleteMany(ctx, q.filter())
+	filter := q.filter()
+	return observeWrite(ctx, q.repo, WriteIntent{Kind: Deleting, Many: true}, filter, nil, nil, func() (*mongo.DeleteResult, error) {
+		return q.repo.collection.DeleteMany(ctx, filter)
+	})
 }

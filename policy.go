@@ -29,6 +29,7 @@ type collectionPolicy struct {
 	timestamps bool
 	softDeletes bool
 	scopes []namedScope
+	observers []ModelObserver
 }
 
 // CollectionOption configures an immutable repository policy. Use the provided constructors.
@@ -208,31 +209,49 @@ func (q Query[T]) trashUpdate(deleted bool, now time.Time) (bson.D, bson.D, erro
 func (q Query[T]) softDelete(ctx context.Context, many bool) (*mongo.DeleteResult, error) {
 	filter, update, err := q.trashUpdate(true, nowUTC())
 	if err != nil { return nil, err }
-	var result *mongo.UpdateResult
-	if many { result, err = q.repo.collection.UpdateMany(ctx, filter, update) } else { result, err = q.repo.collection.UpdateOne(ctx, filter, update) }
+	result, err := observeWrite(ctx, q.repo, WriteIntent{Kind: SoftDeleting, Many: many}, filter, update, nil, func() (*mongo.UpdateResult, error) {
+		if many {
+			return q.repo.collection.UpdateMany(ctx, filter, update)
+		}
+		return q.repo.collection.UpdateOne(ctx, filter, update)
+	})
 	if err != nil { return nil, err }
 	return &mongo.DeleteResult{DeletedCount: result.ModifiedCount, Acknowledged: result.Acknowledged}, nil
 }
 
 func (q Query[T]) RestoreOne(ctx context.Context) (*mongo.UpdateResult, error) {
 	filter, update, err := q.trashUpdate(false, nowUTC())
-	if err != nil { return nil, err }
-	return q.repo.collection.UpdateOne(ctx, filter, update)
+	if err != nil {
+		return nil, err
+	}
+	return observeWrite(ctx, q.repo, WriteIntent{Kind: Restoring, Many: false}, filter, update, nil, func() (*mongo.UpdateResult, error) {
+		return q.repo.collection.UpdateOne(ctx, filter, update)
+	})
 }
 
 func (q Query[T]) RestoreMany(ctx context.Context) (*mongo.UpdateResult, error) {
 	filter, update, err := q.trashUpdate(false, nowUTC())
-	if err != nil { return nil, err }
-	return q.repo.collection.UpdateMany(ctx, filter, update)
+	if err != nil {
+		return nil, err
+	}
+	return observeWrite(ctx, q.repo, WriteIntent{Kind: Restoring, Many: true}, filter, update, nil, func() (*mongo.UpdateResult, error) {
+		return q.repo.collection.UpdateMany(ctx, filter, update)
+	})
 }
 
 // ForceDeleteOne/Many permanently remove documents matching the selected visibility
 // and scopes. Use OnlyTrashed or WithTrashed explicitly when purging trashed documents.
 func (q Query[T]) ForceDeleteOne(ctx context.Context) (*mongo.DeleteResult, error) {
 	if err := q.writeCheck(); err != nil { return nil, err }
-	return q.repo.collection.DeleteOne(ctx, q.filter())
+	filter := q.filter()
+	return observeWrite(ctx, q.repo, WriteIntent{Kind: ForceDeleting, Many: false}, filter, nil, nil, func() (*mongo.DeleteResult, error) {
+		return q.repo.collection.DeleteOne(ctx, filter)
+	})
 }
 func (q Query[T]) ForceDeleteMany(ctx context.Context) (*mongo.DeleteResult, error) {
 	if err := q.writeCheck(); err != nil { return nil, err }
-	return q.repo.collection.DeleteMany(ctx, q.filter())
+	filter := q.filter()
+	return observeWrite(ctx, q.repo, WriteIntent{Kind: ForceDeleting, Many: true}, filter, nil, nil, func() (*mongo.DeleteResult, error) {
+		return q.repo.collection.DeleteMany(ctx, filter)
+	})
 }

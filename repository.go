@@ -58,7 +58,9 @@ func (r *Repository[T]) Create(ctx context.Context, doc T) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	result, err := r.collection.InsertOne(ctx, value)
+	result, err := observeWrite(ctx, r, WriteIntent{Kind: Creating, BatchSize: 1}, nil, nil, []any{value}, func() (*mongo.InsertOneResult, error) {
+		return r.collection.InsertOne(ctx, value)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +79,9 @@ func (r *Repository[T]) InsertMany(ctx context.Context, docs []T) ([]any, error)
 		}
 		values[i] = value
 	}
-	result, err := r.collection.InsertMany(ctx, values)
+	result, err := observeWrite(ctx, r, WriteIntent{Kind: Creating, Many: true, BatchSize: len(values)}, nil, nil, values, func() (*mongo.InsertManyResult, error) {
+		return r.collection.InsertMany(ctx, values)
+	})
 	if err != nil {
 		if result != nil {
 			return result.InsertedIDs, err

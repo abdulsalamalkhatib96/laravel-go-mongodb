@@ -127,5 +127,13 @@ func (r *Repository[T]) BulkWrite(ctx context.Context, ordered bool, operations 
 		if err != nil { return nil, fmt.Errorf("mongodb: bulk operation %d: %w", i, err) }
 		models = append(models, model)
 	}
-	return r.collection.BulkWrite(ctx, models, options.BulkWrite().SetOrdered(ordered))
+	intent := WriteIntent{Kind: BulkWriting, Many: true, BatchSize: len(models), Ordered: ordered}
+	if len(r.policy.observers) != 0 {
+		for _, op := range operations {
+			intent.Operations = append(intent.Operations, op.eventKind(r.policy.softDeletes))
+		}
+	}
+	return observeWrite(ctx, r, intent, nil, nil, nil, func() (*mongo.BulkWriteResult, error) {
+		return r.collection.BulkWrite(ctx, models, options.BulkWrite().SetOrdered(ordered))
+	})
 }

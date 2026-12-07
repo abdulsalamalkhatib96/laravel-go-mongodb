@@ -1,6 +1,6 @@
 # Laravel Go MongoDB
 
-An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. This is a v0.2 development snapshot, not production-ready or a drop-in replacement for the PHP MongoDB integration.
+An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. This is a v0.3 development snapshot, not production-ready or a drop-in replacement for the PHP MongoDB integration.
 
 ## Requirements
 
@@ -72,7 +72,7 @@ func Wallets(ctx context.Context) ([]Wallet, error) {
 - Never pass arbitrary request JSON into WhereRaw, update documents, or aggregation pipelines. Allowlist public field names and validate values. Nonempty filters can still match all records; application authorization and tenant predicates remain mandatory.
 - Use Decimal128 or exact decimal arithmetic for money; never float64. Decimal128 JSON encoding is not an API money contract; serialize explicitly as strings and validate rounding/scale.
 - Return every database error from transaction callbacks. Callbacks may be retried; keep external side effects out. Do not execute operations in parallel on the same session. The package cannot make SQL and MongoDB operations atomic together.
-- `Create` returns the inserted ID; it does not mutate the supplied model. Timestamps and soft deletes are opt-in collection policies; no model hooks yet. `Get` defaults to 100, max 1000; aggregation is caller-bounded and can perform writes via `$out`/`$merge`.
+- `Create` returns the inserted ID; it does not mutate the supplied model. Timestamps and soft deletes are opt-in collection policies; synchronous model write observers are opt-in. `Get` defaults to 100, max 1000; aggregation is caller-bounded and can perform writes via `$out`/`$merge`.
 - `Count` ignores paging and sort; no snapshot guarantee across pages. This package does not claim Laravel SQL model compatibility or tenant isolation.
 - Treat BSON arguments as immutable after passing them into a query. Use driver errors and `errors.Is(err, mongodb.ErrNotFound)` for missing documents.
 - Configure MongoDB TLS/authentication and least-privilege roles in deployment. Do not commit real credentials.
@@ -155,5 +155,68 @@ for all-or-nothing behavior. Soft deletes and restores count as updates in the
 native bulk result, not deletes. Arbitrary replacement writes, update pipelines,
 and unrestricted upserts are not part of the managed API; use Raw only with
 deliberate handling of policies.
+
+## v0.3: relationships and model events
+
+Relationships use explicit typed keys and separate indexed queries, rather than
+reflective lazy loading. The supplied child and pivot queries retain global
+scopes, soft-delete visibility and ordering. Key types must match the BSON scalar
+fields (string, int32, int64 or ObjectID); return false from the extractor for a
+missing key. Index the foreign/pivot keys; uniqueness is recommended for singular
+relations.
+
+```go
+ordersByUser, err := mongodb.HasMany(ctx, users, orders.Query().OrderBy("_id", 1),
+    "user_id",
+    func(u User) (string, bool) { return u.ID, u.ID != "" },
+    func(o Order) (string, bool) { return o.UserID, o.UserID != "" },
+    mongodb.RelationOptions{},
+)
+```
+
+- `HasMany`, `HasOne`, `BelongsTo`, and pivot-based `BelongsToMany` are available.
+- Result slices align with the input parent slice, even for duplicated parents.
+  Missing singular relations are nil; missing plural relations are empty slices.
+  Multiple singular matches return ErrRelationCardinality.
+- Eager loading deduplicates keys and batches at 500 by default, using one Find
+  per batch; many-to-many adds a pivot read. No per-parent queries are issued
+  by built-in loaders. Related query Limit/Skip are rejected, not applied globally
+  by accident. The default 10,000-row cap (configurable up to 100,000) fails
+  explicitly rather than truncating results.
+- `EagerLoad(ctx, parentQuery, loaders...)` loads parents once then invokes
+  typed loader callbacks sequentially. Attach results to slice elements explicitly.
+  Nested relations can be loaded in a callback using the same batched functions.
+  No automatic relationship persistence, cascade, or polymorphic/morph resolver.
+  Use consistent connection/session for transactional reads; cross-collection
+  reads outside a transaction are not an atomic snapshot.
+
+Example observer:
+
+```go
+repo, err := mongodb.Collection[Wallet](service, "wallets",
+    mongodb.WithModelObserver(mongodb.ModelObserver{
+        Before: func(ctx context.Context, intent mongodb.WriteIntent) error {
+            // Validate trusted business invariants; returning an error vetoes the write.
+            return nil
+        },
+        After: func(ctx context.Context, intent mongodb.WriteIntent, outcome mongodb.WriteOutcome) {
+            // Observe driver completion; outcome.Err may be non-nil.
+            // Do not publish external messages here.
+        },
+    }),
+)
+```
+
+Observers are repository-local, synchronous and concurrency-safe by caller
+contract. Before receives detached BSON snapshots for create/update/delete/restore;
+it runs after local validation and may veto. After fires on driver completion
+(including errors and partial results), not on a veto or invalid query. Its
+counts summarize the driver result, not durable committed changes. Batch
+operations emit one event per batch; BulkWrite exposes logical operation kinds
+but not per-item payloads or callbacks. Raw driver writes and aggregation write
+stages bypass observers. Do not recursively write through the same observer.
+Callbacks can repeat on transaction retries; use a transactional outbox for
+external effects. No automatic after-commit dispatch, observer mutation of model
+payloads, or Laravel-wide event bus integration is provided in this release.
 
 See [architecture and roadmap](docs/architecture.md). License: MIT.
