@@ -19,7 +19,7 @@ var (
 // It preserves driver errors, including duplicate keys and context cancellation.
 type Repository[T any] struct {
 	collection *mongo.Collection
-	policy collectionPolicy
+	policy     collectionPolicy
 }
 
 func Collection[T any](s *Service, name string, opts ...CollectionOption) (*Repository[T], error) {

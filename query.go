@@ -18,12 +18,12 @@ const MaxLimit int64 = 1000
 // Treat supplied BSON values as immutable after passing them to a Query.
 // Only construct filters from trusted field names and validated values.
 type Query[T any] struct {
-	repo        *Repository[T]
-	filters     []bson.D
-	sort        bson.D
-	limit, skip int64
-	err         error
-	visibility trashVisibility
+	repo           *Repository[T]
+	filters        []bson.D
+	sort           bson.D
+	limit, skip    int64
+	err            error
+	visibility     trashVisibility
 	disabledScopes []string
 }
 

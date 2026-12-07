@@ -22,7 +22,7 @@ type Service struct {
 	mu     sync.Mutex
 	client *mongo.Client
 	closed bool
-	named map[string]*Service
+	named  map[string]*Service
 }
 
 func NewService(cfg Config) (*Service, error) {
