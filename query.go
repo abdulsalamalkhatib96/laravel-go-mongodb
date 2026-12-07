@@ -23,6 +23,8 @@ type Query[T any] struct {
 	sort        bson.D
 	limit, skip int64
 	err         error
+	visibility trashVisibility
+	disabledScopes []string
 }
 
 func validField(field string) bool {
@@ -91,14 +93,18 @@ func (q Query[T]) Skip(n int64) Query[T] {
 	return q
 }
 func (q Query[T]) filter() bson.D {
-	switch len(q.filters) {
+	return combineFilters(q.allFilters(q.visibility))
+}
+
+func combineFilters(filters []bson.D) bson.D {
+	switch len(filters) {
 	case 0:
 		return bson.D{}
 	case 1:
-		return q.filters[0]
+		return filters[0]
 	}
-	parts := make(bson.A, len(q.filters))
-	for i, f := range q.filters {
+	parts := make(bson.A, len(filters))
+	for i, f := range filters {
 		parts[i] = f
 	}
 	return bson.D{{Key: "$and", Value: parts}}
@@ -190,29 +196,37 @@ func (q Query[T]) UpdateOne(ctx context.Context, update bson.D) (*mongo.UpdateRe
 	if err := q.writeCheck(); err != nil {
 		return nil, err
 	}
-	if err := checkUpdate(update); err != nil {
+	prepared, err := q.repo.prepareUpdate(update, nowUTC())
+	if err != nil {
 		return nil, err
 	}
-	return q.repo.collection.UpdateOne(ctx, q.filter(), update)
+	return q.repo.collection.UpdateOne(ctx, q.filter(), prepared)
 }
 func (q Query[T]) UpdateMany(ctx context.Context, update bson.D) (*mongo.UpdateResult, error) {
 	if err := q.writeCheck(); err != nil {
 		return nil, err
 	}
-	if err := checkUpdate(update); err != nil {
+	prepared, err := q.repo.prepareUpdate(update, nowUTC())
+	if err != nil {
 		return nil, err
 	}
-	return q.repo.collection.UpdateMany(ctx, q.filter(), update)
+	return q.repo.collection.UpdateMany(ctx, q.filter(), prepared)
 }
 func (q Query[T]) DeleteOne(ctx context.Context) (*mongo.DeleteResult, error) {
 	if err := q.writeCheck(); err != nil {
 		return nil, err
+	}
+	if q.repo.policy.softDeletes {
+		return q.softDelete(ctx, false)
 	}
 	return q.repo.collection.DeleteOne(ctx, q.filter())
 }
 func (q Query[T]) DeleteMany(ctx context.Context) (*mongo.DeleteResult, error) {
 	if err := q.writeCheck(); err != nil {
 		return nil, err
+	}
+	if q.repo.policy.softDeletes {
+		return q.softDelete(ctx, true)
 	}
 	return q.repo.collection.DeleteMany(ctx, q.filter())
 }

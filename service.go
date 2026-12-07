@@ -3,6 +3,8 @@ package mongodb
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,6 +22,7 @@ type Service struct {
 	mu     sync.Mutex
 	client *mongo.Client
 	closed bool
+	named map[string]*Service
 }
 
 func NewService(cfg Config) (*Service, error) {
@@ -30,8 +33,44 @@ func NewService(cfg Config) (*Service, error) {
 	if err := options.Client().ApplyURI(cfg.URI).Validate(); err != nil {
 		return nil, errors.New("mongodb: invalid connection options")
 	}
-	return &Service{cfg: cfg}, nil
+	s := &Service{cfg: cfg, named: make(map[string]*Service, len(cfg.Connections))}
+	for name, named := range cfg.Connections {
+		if name == "" || name == "default" || strings.TrimSpace(name) != name {
+			return nil, errors.New("mongodb: invalid connection name")
+		}
+		timeout := named.OperationTimeout
+		if timeout == 0 {
+			timeout = cfg.OperationTimeout
+		}
+		child, err := NewService(Config{URI: named.URI, Database: named.Database, OperationTimeout: timeout})
+		if err != nil {
+			return nil, fmt.Errorf("mongodb: connection %q: %w", name, err)
+		}
+		s.named[name] = child
+	}
+	s.cfg.Connections = nil
+	return s, nil
 }
+
+// Connection returns the named service; "default" and "" refer to this service.
+// Transactions must use repositories from the same connection that opened the session.
+func (s *Service) Connection(name string) (*Service, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, ErrClosed
+	}
+	if name == "" || name == "default" {
+		return s, nil
+	}
+	child, ok := s.named[name]
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownConnection, name)
+	}
+	return child, nil
+}
+
+var ErrUnknownConnection = errors.New("mongodb: unknown connection")
 
 func (s *Service) Client() (*mongo.Client, error) {
 	s.mu.Lock()
@@ -74,14 +113,20 @@ func (s *Service) Close(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
-	if s.client == nil {
-		return nil
+	var errs []error
+	for name, child := range s.named {
+		if err := child.Close(ctx); err != nil {
+			errs = append(errs, fmt.Errorf("mongodb: close %q: %w", name, err))
+		}
 	}
-	if err := s.client.Disconnect(ctx); err != nil {
-		return err
+	if s.client != nil {
+		if err := s.client.Disconnect(ctx); err != nil {
+			errs = append(errs, err)
+		} else {
+			s.client = nil
+		}
 	}
-	s.client = nil
-	return nil
+	return errors.Join(errs...)
 }
 
 // Transaction retries according to the driver's transaction policy. The callback

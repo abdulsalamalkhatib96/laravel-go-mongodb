@@ -11,6 +11,14 @@ type Config struct {
 	URI              string
 	Database         string
 	OperationTimeout time.Duration
+	Connections      map[string]ConnectionConfig
+}
+
+// ConnectionConfig describes an additional isolated client/database pair.
+type ConnectionConfig struct {
+	URI              string
+	Database         string
+	OperationTimeout time.Duration
 }
 
 func (c Config) validate() error {

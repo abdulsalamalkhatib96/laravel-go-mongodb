@@ -11,8 +11,8 @@ Keep the BSON/driver semantics intact. No global default connection, no SQL tran
 | Phase | Scope | Release gate |
 |---|---|---|
 | 0.1 | Typed CRUD, filters, indexes, aggregation, transactions, ObjectID pages, service registration | Compile with real dependencies; unit/integration tests; verify Laravel registration, replica-set transaction tests, shutdown lifecycle; commit go.sum |
-| 0.2 | Named connections, scopes, soft deletes, timestamps, projections, streaming, atomic find-and-update, bulk writes | Concurrency and query behavior tests |
-| 0.3 | Explicit relationships and batch eager loading; model events and hooks | Avoid N+1, define transaction hook semantics |
+| 0.2 | Named connections, scopes, soft deletes, timestamps, bulk writes (including restricted ID upsert) | Concurrency and query behavior tests; verify CI on this commit |
+| 0.3 | Projections, streaming, atomic find-and-update; explicit relationships and batch eager loading; model events and hooks | Avoid N+1, define transaction hook semantics |
 | 0.4 | Mongo-specific migrations with distributed lease, schema/index reconciliation, rollback policy | Crash/retry and concurrent migration testing |
 | 1.0 | Stable API, real-world migration examples, compatibility and security review | Race tests, performance baselines, version matrix, documented limitations |
 

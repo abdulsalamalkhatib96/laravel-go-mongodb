@@ -17,17 +17,29 @@ var (
 
 // Repository maps BSON documents to T. T should be a struct or BSON document type.
 // It preserves driver errors, including duplicate keys and context cancellation.
-type Repository[T any] struct{ collection *mongo.Collection }
+type Repository[T any] struct {
+	collection *mongo.Collection
+	policy collectionPolicy
+}
 
-func Collection[T any](s *Service, name string) (*Repository[T], error) {
+func Collection[T any](s *Service, name string, opts ...CollectionOption) (*Repository[T], error) {
 	if s == nil || strings.TrimSpace(name) == "" || strings.ContainsRune(name, 0) {
 		return nil, ErrInvalidQuery
+	}
+	policy := collectionPolicy{}
+	for _, opt := range opts {
+		if opt == nil {
+			return nil, ErrInvalidQuery
+		}
+		if err := opt(&policy); err != nil {
+			return nil, err
+		}
 	}
 	db, err := s.Database()
 	if err != nil {
 		return nil, err
 	}
-	return &Repository[T]{collection: db.Collection(name)}, nil
+	return &Repository[T]{collection: db.Collection(name), policy: policy}, nil
 }
 
 // Raw returns the driver collection for features not covered by this package.
@@ -42,7 +54,11 @@ func (r *Repository[T]) Find(ctx context.Context, id any) (T, error) {
 	return r.Query().Where("_id", id).First(ctx)
 }
 func (r *Repository[T]) Create(ctx context.Context, doc T) (any, error) {
-	result, err := r.collection.InsertOne(ctx, doc)
+	value, err := r.prepareInsert(doc, nowUTC())
+	if err != nil {
+		return nil, err
+	}
+	result, err := r.collection.InsertOne(ctx, value)
 	if err != nil {
 		return nil, err
 	}
@@ -53,8 +69,13 @@ func (r *Repository[T]) InsertMany(ctx context.Context, docs []T) ([]any, error)
 		return nil, ErrInvalidQuery
 	}
 	values := make([]any, len(docs))
+	now := nowUTC()
 	for i, doc := range docs {
-		values[i] = doc
+		value, err := r.prepareInsert(doc, now)
+		if err != nil {
+			return nil, err
+		}
+		values[i] = value
 	}
 	result, err := r.collection.InsertMany(ctx, values)
 	if err != nil {
@@ -72,7 +93,31 @@ func (r *Repository[T]) Aggregate(ctx context.Context, pipeline mongo.Pipeline) 
 // AggregateAs allows pipeline output to have a different shape from the input model.
 // Callers must bound result size and trust pipelines (which may contain $out/$merge).
 func AggregateAs[Out, In any](ctx context.Context, r *Repository[In], pipeline mongo.Pipeline) ([]Out, error) {
-	cursor, err := r.collection.Aggregate(ctx, pipeline)
+	return AggregateQueryAs[Out](ctx, r.Query(), pipeline)
+}
+
+// AggregateQueryAs applies query scopes and soft-delete visibility as an initial $match.
+// Sort, pagination, and first-stage-only operators are deliberately not silently rewritten.
+func AggregateQueryAs[Out, In any](ctx context.Context, q Query[In], pipeline mongo.Pipeline) ([]Out, error) {
+	if err := q.check(); err != nil {
+		return nil, err
+	}
+	if q.limit != 0 || q.skip != 0 || len(q.sort) != 0 {
+		return nil, ErrInvalidQuery
+	}
+	filter := q.filter()
+	if len(filter) > 0 {
+		for _, stage := range pipeline {
+			for _, op := range stage {
+				switch op.Key {
+				case "$geoNear", "$search", "$searchMeta", "$vectorSearch", "$changeStream", "$documents", "$collStats", "$indexStats", "$currentOp", "$out", "$merge":
+					return nil, ErrInvalidQuery
+				}
+			}
+		}
+		pipeline = append(mongo.Pipeline{bson.D{{Key: "$match", Value: filter}}}, pipeline...)
+	}
+	cursor, err := q.repo.collection.Aggregate(ctx, pipeline)
 	if err != nil {
 		return nil, err
 	}

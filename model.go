@@ -6,7 +6,7 @@ import (
 )
 
 // ObjectIDModel is an optional embedded model for collections with BSON ObjectIDs.
-// Assign timestamps explicitly in application code; no implicit hooks are run.
+// Use WithTimestamps() to manage its timestamps automatically.
 type ObjectIDModel struct {
 	ID        bson.ObjectID `bson:"_id,omitempty" json:"id"`
 	CreatedAt time.Time     `bson:"created_at" json:"created_at"`
