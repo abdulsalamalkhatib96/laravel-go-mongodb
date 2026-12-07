@@ -19,3 +19,5 @@ upstream changes can require integration updates.
 The release workflow is manual and checks a successful Go CI run on the
 selected exact main commit before publishing. The operator must complete the
 manual review first. Release notes must identify the supported scope.
+
+See [benchmark procedure](benchmarks.md) for reproducible measurements.

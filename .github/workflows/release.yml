@@ -39,4 +39,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$REVIEWED_SHA"
           git ls-files --error-unmatch go.sum >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$REVIEWED_SHA&status=success&branch=main" --jq '.total_count' | grep -E '^[1-9][0-9]*$'
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+            echo "Refusing to publish an existing tag"
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
           gh release create "$VERSION" --target "$REVIEWED_SHA" --title "$VERSION" --generate-notes

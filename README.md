@@ -341,4 +341,4 @@ Inverse polymorphic relationships use `MorphOne`, `MorphMany` and
 [API guide](docs/api.md) for signatures and contracts.
 
 See [migration guide](docs/php-migration.md), [security](SECURITY.md), and
-[release checklist](docs/release.md). See [architecture and roadmap](docs/architecture.md). License: MIT.
+[release checklist](docs/release.md) and [benchmark procedure](docs/benchmarks.md). See [architecture and roadmap](docs/architecture.md). License: MIT.
