@@ -11,6 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/mongo/writeconcern"
 )
 
 var ErrClosed = errors.New("mongodb: service closed")
@@ -158,7 +159,7 @@ func (s *Service) Transaction(ctx context.Context, fn func(tx context.Context) e
 		committed = attempt
 		defer attempt.seal()
 		return nil, fn(context.WithValue(tx, transactionKey{}, attempt))
-	})
+	}, options.Transaction().SetWriteConcern(writeconcern.Majority()))
 	if err != nil {
 		return err
 	}

@@ -165,6 +165,10 @@ func observeWrite[T, R any](ctx context.Context, r *Repository[T], intent WriteI
 			}
 		}
 		if len(failures) > 0 {
+			if attempt != nil {
+				// No commit has occurred. Let the transaction callback abort.
+				return result, errors.Join(failures...)
+			}
 			return result, &PostCommitError{Err: errors.Join(failures...)}
 		}
 	}

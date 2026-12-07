@@ -310,15 +310,14 @@ a successful write. Observer events report matched count, not modified count
 ## v1.0 candidate: transactions and Laravel integration
 
 Use `mongodb.New().WithMigrations("default", migrations...)` in Laravel's
-package list. Commands: `laravel mongodb:migrate --connection=default`,
-`laravel mongodb:status --connection=default`, and
-`laravel mongodb:rollback --connection=default --steps=1 --confirm`.
+package list. Commands: `go run . mongodb:migrate --connection=default`,
+`go run . mongodb:status --connection=default`, and
+`go run . mongodb:rollback --connection=default --steps=1 --confirm`.
 These commands use the independent MongoDB journal rather than SQL migrations.
 
 For a host constructed with `laravel.New`, call
 `mongodb.CloseApplication(ctx, app)` after draining requests/workers; the helper
-closes both the ODM and Laravel. Laravel Go v0.2 does not expose a general
-package shutdown hook; `laravel.Run` does not automatically close the ODM.
+closes both the ODM and Laravel. Use `mongodb.RunApplication(ctx, opts)` instead of `laravel.Run(opts)` for automatic host-owned closure. It calls the real App.Run and closes pools after host exit. Laravel Go v0.2 does not expose a general package shutdown hook; the original `laravel.Run` alone does not close the ODM.
 Do not use periodic ticks to close live pools.
 
 `Service.Transaction` rejects nested sessions. A managed transaction context
@@ -336,6 +335,10 @@ Use a transactional outbox for durable external effects.
 `WhereIn`, `WhereExists`, and `Exists` provide additional query helpers.
 `MorphTo` loads polymorphic references in batches using an explicit
 discriminator-to-query allowlist and a shared result DTO.
+
+Inverse polymorphic relationships use `MorphOne`, `MorphMany` and
+`MorphToMany` with an explicit discriminator predicate. See the
+[API guide](docs/api.md) for signatures and contracts.
 
 See [migration guide](docs/php-migration.md), [security](SECURITY.md), and
 [release checklist](docs/release.md). See [architecture and roadmap](docs/architecture.md). License: MIT.

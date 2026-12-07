@@ -2,14 +2,19 @@ name: Go CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mongodb: ['7.0', '8.0']
     services:
       mongo:
-        image: mongo:8.0
+        image: mongo:${{ matrix.mongodb }}
         ports:
           - 27017:27017
         options: >-
@@ -23,12 +28,28 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - run: go mod tidy
+      - name: Resolve and verify dependencies
+        run: |
+          go mod tidy
+          go mod verify
+          if git ls-files --error-unmatch go.sum >/dev/null 2>&1; then
+            git diff --exit-code -- go.mod go.sum
+          else
+            echo 'BEGIN_ODM_GO_MOD'
+            cat go.mod
+            echo 'END_ODM_GO_MOD'
+            echo 'BEGIN_ODM_GO_SUM'
+            cat go.sum
+            echo 'END_ODM_GO_SUM'
+            echo 'Dependency lock missing; commit the generated files before release.'
+          fi
       - run: go vet ./...
       - run: go test -race ./...
       - name: Replica set transaction tests
+        env:
+          MONGO_IMAGE: mongo:${{ matrix.mongodb }}
         run: |
-          docker run -d --name odm-replica --network host mongo:8.0 mongod --replSet rs0 --port 27018 --bind_ip 127.0.0.1
+          docker run -d --name odm-replica --network host "$MONGO_IMAGE" mongod --replSet rs0 --port 27018 --bind_ip 127.0.0.1
           trap 'docker rm -f odm-replica' EXIT
           for i in $(seq 1 30); do
             if docker exec odm-replica mongosh --port 27018 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
@@ -44,3 +65,15 @@ jobs:
         run: |
           gofmt -d .
           test -z "$(gofmt -l .)"
+      - name: Benchmark query construction
+        run: go test -run '^$' -bench BenchmarkQueryBuild -benchmem ./...
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go mod tidy
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...

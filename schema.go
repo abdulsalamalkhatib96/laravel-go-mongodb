@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -270,6 +271,7 @@ func (s *Schema) PlanIndexes(ctx context.Context, collection string, specs ...In
 			plan.Extra = append(plan.Extra, name)
 		}
 	}
+	slices.Sort(plan.Extra)
 	return plan, nil
 }
 

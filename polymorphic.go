@@ -3,6 +3,8 @@ package mongodb
 import (
 	"context"
 	"fmt"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 // MorphReference describes a polymorphic foreign key. Discriminators are
@@ -69,4 +71,39 @@ func MorphTo[P, C any, K RelationID](ctx context.Context, parents []P, reference
 		}
 	}
 	return out, nil
+}
+
+// MorphMany loads inverse polymorphic relations with both the discriminator
+// and foreign key predicates. The discriminator is a trusted registered value.
+func MorphMany[P, C any, K RelationID](ctx context.Context, parents []P, children Query[C], typeField, kind, foreignField string, parentKey RelationKey[P, K], childKey RelationKey[C, K], opts RelationOptions) ([][]C, error) {
+	if kind == "" || !validField(typeField) || typeField == foreignField {
+		return nil, ErrInvalidQuery
+	}
+	return HasMany(ctx, parents, children.Where(typeField, kind), foreignField, parentKey, childKey, opts)
+}
+
+// MorphOne is the singular inverse; multiple matches are errors.
+func MorphOne[P, C any, K RelationID](ctx context.Context, parents []P, children Query[C], typeField, kind, foreignField string, parentKey RelationKey[P, K], childKey RelationKey[C, K], opts RelationOptions) ([]*C, error) {
+	if kind == "" || !validField(typeField) || typeField == foreignField {
+		return nil, ErrInvalidQuery
+	}
+	return HasOne(ctx, parents, children.Where(typeField, kind), foreignField, parentKey, childKey, opts)
+}
+
+// MorphToMany uses a discriminator on the pivot to isolate models sharing IDs.
+func MorphToMany[P, J, C any, PK, CK RelationID](ctx context.Context, parents []P, pivot Query[J], related Query[C], typeField, kind, pivotParentField, relatedField string, parentKey RelationKey[P, PK], pivotParentKey RelationKey[J, PK], pivotRelatedKey RelationKey[J, CK], relatedKey RelationKey[C, CK], opts RelationOptions) ([][]C, error) {
+	if kind == "" || !validField(typeField) || typeField == pivotParentField {
+		return nil, ErrInvalidQuery
+	}
+	return BelongsToMany(ctx, parents, pivot.Where(typeField, kind), related, pivotParentField, relatedField, parentKey, pivotParentKey, pivotRelatedKey, relatedKey, opts)
+}
+
+// MorphKindScope is a reusable discriminator predicate for explicit queries.
+func MorphKindScope(field, kind string) Scope {
+	return func() bson.D {
+		if !validField(field) || kind == "" {
+			return nil
+		}
+		return bson.D{{Key: field, Value: kind}}
+	}
 }

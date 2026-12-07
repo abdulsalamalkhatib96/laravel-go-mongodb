@@ -29,7 +29,15 @@ type Query[T any] struct {
 }
 
 func validField(field string) bool {
-	return field != "" && !strings.HasPrefix(field, "$") && !strings.ContainsRune(field, 0)
+	if field == "" || strings.ContainsRune(field, 0) {
+		return false
+	}
+	for _, part := range strings.Split(field, ".") {
+		if part == "" || strings.HasPrefix(part, "$") {
+			return false
+		}
+	}
+	return true
 }
 func (q Query[T]) invalid(reason string) Query[T] {
 	if q.err == nil {
