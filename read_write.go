@@ -67,7 +67,7 @@ func (q Query[T]) Project(projection bson.D) Query[T] {
 // Unlike Get, it has no implicit limit. An explicit Limit still applies.
 // Returning an error from visit stops iteration; context cancellation is propagated.
 func (q Query[T]) Stream(ctx context.Context, batchSize int32, visit func(T) error) error {
-	if err := q.check(); err != nil {
+	if err := q.checkContext(ctx); err != nil {
 		return err
 	}
 	if visit == nil || batchSize < 1 || batchSize > 10000 {
@@ -114,7 +114,7 @@ type atomicWriteResult struct {
 // is mandatory. The returned image may be partial if a projection was supplied.
 func (q Query[T]) FindAndUpdate(ctx context.Context, update bson.D, returnAfter bool) (T, error) {
 	var row T
-	if err := q.check(); err != nil {
+	if err := q.checkContext(ctx); err != nil {
 		return row, err
 	}
 	if len(q.filters) == 0 {

@@ -2,9 +2,11 @@ package mongodb
 
 import (
 	"context"
+	"errors"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 func checkTransactionContext(ctx context.Context, client *mongo.Client) error {
@@ -48,9 +50,8 @@ func (q Query[T]) Exists(ctx context.Context) (bool, error) {
 	if err := q.checkContext(ctx); err != nil {
 		return false, err
 	}
-	q.limit, q.skip, q.sort, q.projection = 0, 0, nil, nil
-	_, err := q.Select("_id").First(ctx)
-	if err == ErrNotFound {
+	err := q.repo.collection.FindOne(ctx, q.filter(), options.FindOne().SetProjection(bson.D{{Key: "_id", Value: 1}})).Err()
+	if errors.Is(err, ErrNotFound) {
 		return false, nil
 	}
 	return err == nil, err

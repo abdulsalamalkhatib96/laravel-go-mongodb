@@ -14,15 +14,15 @@ import (
 type WriteKind string
 
 const (
-	Creating      WriteKind = "create"
-	Updating      WriteKind = "update"
+	Creating           WriteKind = "create"
+	Updating           WriteKind = "update"
 	FindingAndUpdating WriteKind = "find_and_update"
-	Deleting      WriteKind = "delete"
-	SoftDeleting  WriteKind = "soft_delete"
-	Restoring     WriteKind = "restore"
-	ForceDeleting WriteKind = "force_delete"
-	Upserting     WriteKind = "upsert"
-	BulkWriting   WriteKind = "bulk_write"
+	Deleting           WriteKind = "delete"
+	SoftDeleting       WriteKind = "soft_delete"
+	Restoring          WriteKind = "restore"
+	ForceDeleting      WriteKind = "force_delete"
+	Upserting          WriteKind = "upsert"
+	BulkWriting        WriteKind = "bulk_write"
 )
 
 // WriteIntent is a detached BSON snapshot of a validated managed write.
@@ -63,7 +63,7 @@ type WriteOutcome struct {
 // use a transactional outbox for reliable external side effects.
 // Do not recursively write through the same observer-enabled repository.
 type ModelObserver struct {
-	Before func(context.Context, WriteIntent) error
+	Before      func(context.Context, WriteIntent) error
 	After       func(context.Context, WriteIntent, WriteOutcome)
 	AfterCommit func(context.Context, WriteIntent, WriteOutcome) error
 }

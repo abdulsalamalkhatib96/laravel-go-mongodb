@@ -123,6 +123,9 @@ func (q Query[T]) checkContext(ctx context.Context) error {
 	if err := q.check(); err != nil {
 		return err
 	}
+	if transactionFrom(ctx) == nil {
+		return nil
+	}
 	return checkTransactionContext(ctx, q.repo.collection.Database().Client())
 }
 

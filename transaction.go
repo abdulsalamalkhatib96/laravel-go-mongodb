@@ -10,9 +10,9 @@ import (
 )
 
 var (
-	ErrNestedTransaction = errors.New("mongodb: nested transactions are not supported")
+	ErrNestedTransaction  = errors.New("mongodb: nested transactions are not supported")
 	ErrTransactionContext = errors.New("mongodb: inactive or cross-client transaction context")
-	ErrUnmanagedSession = errors.New("mongodb: after-commit requires a managed transaction or no session")
+	ErrUnmanagedSession   = errors.New("mongodb: after-commit requires a managed transaction or no session")
 )
 
 // PostCommitError indicates the write/transaction succeeded but one or more
@@ -28,9 +28,9 @@ type transactionKey struct{}
 
 type transactionAttempt struct {
 	client *mongo.Client
-	mu sync.Mutex
+	mu     sync.Mutex
 	sealed bool
-	hooks []func(context.Context) error
+	hooks  []func(context.Context) error
 }
 
 func transactionFrom(ctx context.Context) *transactionAttempt {

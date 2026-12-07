@@ -9,12 +9,12 @@ import (
 )
 
 type migrationCommand struct {
-	operation string
-	root *Service
+	operation  string
+	root       *Service
 	migrations map[string][]Migration
 	connection string
-	steps int
-	confirm bool
+	steps      int
+	confirm    bool
 }
 
 func (c *migrationCommand) Name() string { return "mongodb:" + c.operation }

@@ -9,13 +9,13 @@ import (
 // application-defined allowlisted names, never arbitrary collection names.
 type MorphReference[K RelationID] struct {
 	Type string
-	ID K
+	ID   K
 }
 
 type MorphTarget[C any, K RelationID] struct {
 	Query Query[C]
 	Field string
-	Key RelationKey[C, K]
+	Key   RelationKey[C, K]
 }
 
 // MorphTo batches each known discriminator independently and preserves parent
@@ -33,7 +33,7 @@ func MorphTo[P, C any, K RelationID](ctx context.Context, parents []P, reference
 		return nil, ErrRelationLimit
 	}
 	type group struct {
-		ids []K
+		ids       []K
 		positions []int
 	}
 	groups := make(map[string]*group)

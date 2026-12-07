@@ -103,7 +103,7 @@ func AggregateAs[Out, In any](ctx context.Context, r *Repository[In], pipeline m
 // AggregateQueryAs applies query scopes and soft-delete visibility as an initial $match.
 // Sort, pagination, and first-stage-only operators are deliberately not silently rewritten.
 func AggregateQueryAs[Out, In any](ctx context.Context, q Query[In], pipeline mongo.Pipeline) ([]Out, error) {
-	if err := q.check(); err != nil {
+	if err := q.checkContext(ctx); err != nil {
 		return nil, err
 	}
 	if q.limit != 0 || q.skip != 0 || len(q.sort) != 0 || len(q.projection) != 0 {
