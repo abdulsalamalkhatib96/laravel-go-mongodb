@@ -5,7 +5,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Releases](https://img.shields.io/github/v/release/abdulsalamalkhatib96/laravel-go-mongodb?include_prereleases)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/releases)
 
-An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. The first public version is v0.9.0 (beta). Laravel Go is itself pre-1.0. The API may change before v1.0; validate on staging before production. This is not a drop-in replacement for the PHP MongoDB integration.
+An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. The current public version is v0.10.0 (beta). Laravel Go is itself pre-1.0. The API may change before v1.0; validate on staging before production. This is not a drop-in replacement for the PHP MongoDB integration.
 
 ## Requirements
 
@@ -13,10 +13,10 @@ An independent, early-stage, typed MongoDB ODM foundation for the official Larav
 - MongoDB 7.0 and 8.0 are tested targets, including replica-set transaction checks. Other versions are not certified.
 - A replica set or sharded deployment for transactions.
 
-## Install v0.9.0
+## Install v0.10.0
 
 ```sh
-go get github.com/abdulsalamalkhatib96/laravel-go-mongodb@v0.9.0
+go get github.com/abdulsalamalkhatib96/laravel-go-mongodb@v0.10.0
 ```
 
 In `.env`:
@@ -351,4 +351,4 @@ See [migration guide](docs/php-migration.md), [security](SECURITY.md), and
 
 ## Feedback and contributions
 
-This beta is intended for real-world evaluation. Report bugs and compatibility issues through [GitHub Issues](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) for reproduction and test guidance; use [SECURITY.md](SECURITY.md) for private vulnerability reports. See [CHANGELOG.md](CHANGELOG.md) for the first release's scope.
+This beta is intended for real-world evaluation. Report bugs and compatibility issues through [GitHub Issues](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) for reproduction and test guidance; use [SECURITY.md](SECURITY.md) for private vulnerability reports. See [CHANGELOG.md](CHANGELOG.md) for release scope.

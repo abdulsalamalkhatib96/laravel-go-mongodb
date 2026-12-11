@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.10.0 — Public beta
+
+- Typed cursor streaming, eager-loaded ObjectID pages, cancellation, bounded concurrent scans and comparative driver benchmarks. Updated security dependencies.
+- Tested by the full existing CI matrix on the release commit, including vulnerability checks.
+- Pre-1.0 API; not an independent security audit or production certification.
+
 ## v0.9.0 — First public beta
 
 Independent MongoDB ODM for Laravel Go v0.2.0, using the official MongoDB Go Driver v2.10.1.
