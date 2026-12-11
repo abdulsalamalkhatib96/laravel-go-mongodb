@@ -128,6 +128,9 @@ func (q Query[T]) check() error {
 	return nil
 }
 func (q Query[T]) checkContext(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := q.check(); err != nil {
 		return err
 	}
