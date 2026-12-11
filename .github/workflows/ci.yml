@@ -57,7 +57,7 @@ jobs:
           gofmt -d .
           test -z "$(gofmt -l .)"
       - name: Benchmark query construction
-        run: go test -run '^$' -bench 'Benchmark(QueryBuild|BatchedRelations)' -benchtime=3x -benchmem ./...
+        run: go test -run '^$' -bench 'Benchmark(QueryBuild|BatchedRelations|BoundedRead)' -benchtime=3x -benchmem ./...
   security:
     runs-on: ubuntu-latest
     steps:
