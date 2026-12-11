@@ -19,3 +19,12 @@ foreign-key index before deploying large relationship workloads.
 
 The command monitor integration test separately verifies the actual number
 of find commands for a batched relation.
+
+
+## Bounded streaming reads
+
+```sh
+MONGODB_TEST_URI=mongodb://localhost:27017 go test -run '^$' -bench BenchmarkBoundedRead -benchtime=10x -benchmem -count=3 .
+```
+
+The benchmark compares Get (materializes 1000 typed rows), ForEach (visitor-based decoding with batch size 100) and the equivalent official-driver cursor. All use the same _id sort and row count. ForEach honors the normal default/max result limit, not an unbounded collection traversal; use keyset pages for more than one bounded result set. The concurrent real-database test runs 16 callers against a shared immutable query. These are bounded regression/smoke results, not a production workload certification.

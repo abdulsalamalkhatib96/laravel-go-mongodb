@@ -66,6 +66,7 @@ func Wallets(ctx context.Context) ([]Wallet, error) {
 
 ### Supported initial API
 
+- Bounded streaming reads via `Query.ForEach(ctx, batchSize, visitor)` avoid materializing the result slice, preserve query policies and close cursors on cancellation or callback failure.
 - Typed collection repository: Create, InsertMany, Find, UpdateByID, DeleteByID.
 - Fluent filtering, allowlisted comparison operators, raw BSON, sort, limit, skip, First, Get, Count.
 - Explicit UpdateOne/Many and DeleteOne/Many; empty filters are refused. Sort/skip/limit on writes are refused instead of silently ignored.
