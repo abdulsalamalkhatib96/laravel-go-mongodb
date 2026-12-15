@@ -1,6 +1,6 @@
 # Release gates
 
-The first public release is planned as v0.9.0 (beta). Do not publish v1.0.0 before reviewing
+The current public beta is v0.10.0. Do not publish v1.0.0 before reviewing
 the exact commit and checking all required CI jobs.
 
 - Go module dependencies must be committed and go mod tidy must produce no diff.
@@ -11,7 +11,7 @@ the exact commit and checking all required CI jobs.
 - Manual review of public API, security boundaries and breaking changes.
 - Migration recovery rehearsal and application-specific staging verification.
 
-Compatibility target: Go 1.27.x, Laravel Go v0.2.0, MongoDB Go driver v2.10.1,
+Compatibility target: Go 1.27.x, Laravel Go v0.3.0 on main, MongoDB Go driver v2.10.1,
 MongoDB server 7.0 and 8.0. Only combinations with successful CI evidence
 are tested; other versions are not certified. Laravel Go is pre-1.0, so
 upstream changes can require integration updates.

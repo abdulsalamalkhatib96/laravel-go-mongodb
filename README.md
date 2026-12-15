@@ -1,5 +1,8 @@
 # Laravel Go MongoDB
 
+> **Compatibility on main** — The Laravel integration now targets `go.laravel.com v0.3.0`. Use Go 1.27.5 or a newer patched toolchain for verification. The versioned installation instructions below refer to the previous tag on Laravel Go v0.2.0. Pin a reviewed commit to use the new baseline.
+
+
 [![Go CI](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml/badge.svg)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/abdulsalamalkhatib96/laravel-go-mongodb.svg)](https://pkg.go.dev/github.com/abdulsalamalkhatib96/laravel-go-mongodb)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -352,3 +355,7 @@ See [migration guide](docs/php-migration.md), [security](SECURITY.md), and
 ## Feedback and contributions
 
 This beta is intended for real-world evaluation. Report bugs and compatibility issues through [GitHub Issues](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) for reproduction and test guidance; use [SECURITY.md](SECURITY.md) for private vulnerability reports. See [CHANGELOG.md](CHANGELOG.md) for release scope.
+
+## Configuration logging
+
+Formatting a connection or provider configuration with `fmt` or encoding it as JSON now produces a redacted value. Use explicit application configuration fields for persistence. Never log individual credentials or URLs.

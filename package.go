@@ -3,6 +3,7 @@ package mongodb
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	laravel "go.laravel.com"
@@ -42,6 +43,9 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		OperationTimeout: 10 * time.Second,
 	}
 	for _, change := range p.configure {
+		if change == nil {
+			return errors.New("mongodb: nil configuration callback")
+		}
 		change(&cfg)
 	}
 	service, err := NewService(cfg)
