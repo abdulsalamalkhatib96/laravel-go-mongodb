@@ -19,3 +19,7 @@ upstream changes can require integration updates.
 The first v0.9.0 release is authorized by the explicit release commit and published only after all jobs in that commit's CI run succeed. Subsequent releases use the manual release workflow, which verifies a successful Go CI run on the selected exact main commit. The operator must complete the appropriate manual review first. Never move or reuse a published tag.
 
 See [benchmark procedure](benchmarks.md) for reproducible measurements.
+
+## Migration recovery
+
+Run `TestV04Integration` on a disposable database. The two cases cover failure with no DDL and interruption after a confirmed collection creation. For a real incident, stop concurrent runners and determine that the lock owner is no longer operating. Inspect the journal, immutable checksum, collection state, indexes, validators and any application-specific data effects. Preserve evidence before making repairs. Recover only the observed lock owner. Resolve the last dirty record as applied only when the complete postcondition holds, or as absent only when the entire precondition has been restored. Otherwise leave it blocked for reconciliation. Recheck status before restarting application traffic.

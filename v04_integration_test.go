@@ -149,4 +149,58 @@ func TestV04Integration(t *testing.T) {
 	if err != nil || len(records) != 0 {
 		t.Fatalf("recovery: %+v %v", records, err)
 	}
+
+	// Simulate a lost confirmation after DDL succeeded. Reconstruct the
+	// migrator before reconciliation to avoid relying on in-process state.
+	var calls int
+	planWithLoss := db.Migration{ID: "003_applied", Checksum: "v1",
+		Up: func(ctx context.Context, sc *db.Schema) error {
+			calls++
+			if e := sc.CreateCollection(ctx, "recovered", nil); e != nil {
+				return e
+			}
+			return failure
+		},
+		Down: func(ctx context.Context, sc *db.Schema) error { return sc.DropCollection(ctx, "recovered") },
+	}
+	interrupted, e := db.NewMigrator(s, planWithLoss)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = interrupted.Up(ctx); !errors.Is(e, db.ErrMigrationDirty) || !errors.Is(e, failure) {
+		t.Fatalf("lost acknowledgement: %v", e)
+	}
+	restarted, e := db.NewMigrator(s, planWithLoss)
+	if e != nil {
+		t.Fatal(e)
+	}
+	original, e := restarted.LockInfo(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	database, e := s.Database()
+	if e != nil {
+		t.Fatal(e)
+	}
+	names, e := database.ListCollectionNames(ctx, bson.M{"name": "recovered"})
+	if e != nil || len(names) != 1 || names[0] != "recovered" {
+		t.Fatalf("DDL not confirmed: %v", e)
+	}
+	// Here the interrupted callback has returned and all effects are verified.
+	if e = restarted.RecoverLock(ctx, original.Owner); e != nil {
+		t.Fatal(e)
+	}
+	if e = restarted.ResolveDirty(ctx, planWithLoss.ID, true); e != nil {
+		t.Fatal(e)
+	}
+	if e = restarted.Up(ctx); e != nil || calls != 1 {
+		t.Fatalf("replayed committed DDL: calls=%d err=%v", calls, e)
+	}
+	if e = restarted.Rollback(ctx, 1); e != nil {
+		t.Fatal(e)
+	}
+	names, e = database.ListCollectionNames(ctx, bson.M{"name": "recovered"})
+	if e != nil || len(names) != 0 {
+		t.Fatalf("rollback did not remove the test collection: %v", e)
+	}
 }
