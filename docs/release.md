@@ -23,3 +23,7 @@ See [benchmark procedure](benchmarks.md) for reproducible measurements.
 ## Migration recovery
 
 Run `TestV04Integration` on a disposable database. The two cases cover failure with no DDL and interruption after a confirmed collection creation. For a real incident, stop concurrent runners and determine that the lock owner is no longer operating. Inspect the journal, immutable checksum, collection state, indexes, validators and any application-specific data effects. Preserve evidence before making repairs. Recover only the observed lock owner. Resolve the last dirty record as applied only when the complete postcondition holds, or as absent only when the entire precondition has been restored. Otherwise leave it blocked for reconciliation. Recheck status before restarting application traffic.
+
+## Reference application
+
+The replica job repeats TestReferenceApplication on MongoDB 7 and 8. It boots a Laravel Go application, provisions a random database, applies collection and compound unique-index migrations, and checks HTTP reads, tenant isolation, Decimal128 conditional debits, transaction retries and rollback, deduplicated references, after-commit notifications and soft-delete visibility. The opening balance funds exactly eight of ten distinct requests. Repeated references and a request outside the selected tenant must leave no extra receipts or side effects. It rolls back and reapplies the migration only in the disposable fixture. Application-specific staging still needs the consuming project's schema, role grants, traffic and migration history.
