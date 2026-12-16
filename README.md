@@ -1,25 +1,24 @@
 # Laravel Go MongoDB
 
-> **Compatibility on main** — The Laravel integration now targets `go.laravel.com v0.3.0`. Use Go 1.27.5 or a newer patched toolchain for verification. The versioned installation instructions below refer to the previous tag on Laravel Go v0.2.0. Pin a reviewed commit to use the new baseline.
-
+> **v0.11.0-beta.1** targets Laravel Go v0.3.0. The previous v0.10.0 beta targets v0.2.0. Review the [upgrade notes](docs/current-release.md) before changing versions.
 
 [![Go CI](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml/badge.svg)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/abdulsalamalkhatib96/laravel-go-mongodb.svg)](https://pkg.go.dev/github.com/abdulsalamalkhatib96/laravel-go-mongodb)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Releases](https://img.shields.io/github/v/release/abdulsalamalkhatib96/laravel-go-mongodb?include_prereleases)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/releases)
 
-An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. The current public version is v0.10.0 (beta). Laravel Go is itself pre-1.0. The API may change before v1.0; validate on staging before production. This is not a drop-in replacement for the PHP MongoDB integration.
+An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. The current public version is v0.11.0-beta.1 (beta). Laravel Go is itself pre-1.0. The API may change before v1.0; validate on staging before production. This is not a drop-in replacement for the PHP MongoDB integration.
 
 ## Requirements
 
-- Go 1.27; Laravel Go v0.2.0; MongoDB Go Driver v2.10.1.
+- Go 1.27; Laravel Go v0.3.0; MongoDB Go Driver v2.10.1.
 - MongoDB 7.0 and 8.0 are tested targets, including replica-set transaction checks. Other versions are not certified.
 - A replica set or sharded deployment for transactions.
 
-## Install v0.10.0
+## Install v0.11.0-beta.1
 
 ```sh
-go get github.com/abdulsalamalkhatib96/laravel-go-mongodb@v0.10.0
+go get github.com/abdulsalamalkhatib96/laravel-go-mongodb@v0.11.0-beta.1
 ```
 
 In `.env`:

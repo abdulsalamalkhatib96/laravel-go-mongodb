@@ -1,6 +1,6 @@
 # Release gates
 
-The current public beta is v0.10.0. Do not publish v1.0.0 before reviewing
+The current public beta is v0.11.0-beta.1. Do not publish v1.0.0 before reviewing
 the exact commit and checking all required CI jobs.
 
 - Go module dependencies must be committed and go mod tidy must produce no diff.

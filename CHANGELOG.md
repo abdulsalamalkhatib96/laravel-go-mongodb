@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.11.0-beta.1 — Beta
+
+Managed transactions now check ownership and session state before running after-commit callbacks. The driver rejects unacknowledged connections and redacts service diagnostics. Migrations distinguish an existing collection from one created by the current operation and support reconciliation after a lost acknowledgement.
+
+Use acknowledged writes. Rehearse migrations with the target role grants and migration history on staging. After-commit callbacks are process-local. MongoDB 7 and 8 are the integration targets with Go driver v2.10.1.
+
 ## v0.10.0 — Public beta
 
 - Typed cursor streaming, eager-loaded ObjectID pages, cancellation, bounded concurrent scans and comparative driver benchmarks. Updated security dependencies.

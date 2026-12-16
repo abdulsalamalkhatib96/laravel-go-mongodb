@@ -1,9 +1,17 @@
-# v0.10.0 — Public beta
+# MongoDB v0.11.0-beta.1
 
-Typed cursor streaming, eager-loaded ObjectID pages, cancellation, bounded concurrent scans and comparative driver benchmarks. Updated security dependencies.
+**Beta for evaluation.** The Laravel Go integration targets `go.laravel.com v0.3.0`. Verification uses Go 1.27.5.
 
-Compatibility: Laravel Go v0.2.0, Go 1.27 (CI patched to 1.27.5). See README and existing operational documentation for supported versions and limits. CI is required for this release. This is a public beta, not an independent security audit or production certification.
+Managed transactions now check ownership and session state before running after-commit callbacks. The driver rejects unacknowledged connections and redacts service diagnostics. Migrations distinguish an existing collection from one created by the current operation and support reconciliation after a lost acknowledgement.
+
+## Installation
 
 ```sh
-go get github.com/abdulsalamalkhatib96/laravel-go-mongodb@v0.10.0
+go get github.com/abdulsalamalkhatib96/laravel-go-mongodb@v0.11.0-beta.1
 ```
+
+## Before upgrading
+
+Use acknowledged writes. Rehearse migrations with the target role grants and migration history on staging. After-commit callbacks are process-local. MongoDB 7 and 8 are the integration targets with Go driver v2.10.1.
+
+The previous v0.10.0 beta targets Laravel Go v0.2.0. Select the exact version when testing this prerelease.
