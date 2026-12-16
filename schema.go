@@ -10,7 +10,11 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
 )
+
+var ErrCollectionExists = errors.New("mongodb: collection already exists")
 
 var ErrIndexConflict = errors.New("mongodb: index definition conflict")
 
@@ -49,6 +53,19 @@ func (s *Schema) command(ctx context.Context, command bson.D) error {
 func (s *Schema) CreateCollection(ctx context.Context, name string, validator bson.D) error {
 	if !validCollection(name) {
 		return ErrInvalidQuery
+	}
+	if s == nil || s.db == nil {
+		return ErrInvalidQuery
+	}
+	// The server can accept an identical create as a no-op. A migration must
+	// not assume ownership of an existing namespace. DDL must be exclusive.
+	db := s.db.Client().Database(s.db.Name(), options.Database().SetReadPreference(readpref.Primary()))
+	names, err := db.ListCollectionNames(ctx, bson.D{{Key: "name", Value: name}})
+	if err != nil {
+		return err
+	}
+	if len(names) > 0 {
+		return ErrCollectionExists
 	}
 	command := bson.D{{Key: "create", Value: name}}
 	if len(validator) != 0 {

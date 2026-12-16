@@ -265,13 +265,18 @@ m, err := mongodb.NewMigrator(service, mongodb.Migration{
     Up: func(ctx context.Context, s *mongodb.Schema) error {
         return s.CreateCollection(ctx, "wallets", nil)
     },
-    Down: func(ctx context.Context, s *mongodb.Schema) error {
-        return s.DropCollection(ctx, "wallets")
-    },
+    // Omit Down for data-bearing collections. Restore from a reviewed backup.
 })
 if err != nil { return err }
 return m.Up(ctx)
 ```
+
+Use one exclusive DDL writer. CreateCollection now requires permission to
+list collections on the primary and rejects existing names. A migration lock
+does not exclude external schema writers or protect a later replacement of a
+collection with the same name. Never attach a destructive Down by name alone.
+Review the collection identity and backup before any destructive change.
+Default and named connections require acknowledged writes. Remove w=0.
 
 Run from a deployment command, never every application boot. Use immutable
 lexically ordered IDs and application-provided immutable checksums (prefer a

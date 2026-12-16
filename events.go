@@ -118,7 +118,7 @@ func makeIntent[T any](r *Repository[T], intent WriteIntent, filter, update bson
 func observeWrite[T, R any](ctx context.Context, r *Repository[T], intent WriteIntent, filter, update bson.D, docs []any, run func() (R, error)) (R, error) {
 	var zero R
 	attempt := transactionFrom(ctx)
-	if attempt != nil && (attempt.client != r.collection.Database().Client() || !attempt.active() || mongo.SessionFromContext(ctx) == nil) {
+	if attempt != nil && (attempt.client != r.collection.Database().Client() || !attempt.active(ctx)) {
 		return zero, ErrTransactionContext
 	}
 	if len(r.policy.observers) == 0 {

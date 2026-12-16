@@ -51,7 +51,7 @@ jobs:
             if docker exec odm-replica mongosh --port 27018 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then break; fi
             sleep 1
           done
-          MONGODB_REPLICA_TEST_URI='mongodb://localhost:27018/?replicaSet=rs0' go test -race -count=3 -v -run '^(TestManagedTransaction|TestReferenceApplication)$' ./...
+          MONGODB_REPLICA_TEST_URI='mongodb://localhost:27018/?replicaSet=rs0' go test -race -count=3 -v -run '^Test(ManagedTransaction.*|ReferenceApplication)$' ./...
       - name: Verify Go formatting
         run: |
           gofmt -d .

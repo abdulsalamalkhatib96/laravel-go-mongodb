@@ -10,7 +10,7 @@ import (
 )
 
 func checkTransactionContext(ctx context.Context, client *mongo.Client) error {
-	if a := transactionFrom(ctx); a != nil && (a.client != client || !a.active() || mongo.SessionFromContext(ctx) == nil) {
+	if a := transactionFrom(ctx); a != nil && (a.client != client || !a.active(ctx)) {
 		return ErrTransactionContext
 	}
 	return nil

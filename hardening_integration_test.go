@@ -46,6 +46,51 @@ func TestManagedTransactionRetry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	client, err := s.Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := client.StartSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.EndSession(context.Background())
+	abortedHooks := 0
+	hook := func(context.Context) error { abortedHooks++; return nil }
+	err = s.Transaction(ctx, func(tx context.Context) error {
+		swapped := mongo.NewSessionContext(tx, other)
+		if _, e := r.Find(swapped, "none"); !errors.Is(e, db.ErrTransactionContext) {
+			return errors.New("accepted replacement session for read")
+		}
+		if _, e := r.Create(swapped, entry{ID: "swapped"}); !errors.Is(e, db.ErrTransactionContext) {
+			return errors.New("accepted replacement session for write")
+		}
+		if e := db.AfterCommit(swapped, hook); !errors.Is(e, db.ErrTransactionContext) {
+			return errors.New("accepted replacement session for hook")
+		}
+		if _, e := r.Create(tx, entry{ID: "explicit-abort"}); e != nil {
+			return e
+		}
+		if e := db.AfterCommit(tx, hook); e != nil {
+			return e
+		}
+		if e := mongo.SessionFromContext(tx).AbortTransaction(tx); e != nil {
+			return e
+		}
+		if _, e := r.Create(tx, entry{ID: "late"}); !errors.Is(e, db.ErrTransactionContext) {
+			return errors.New("accepted write after abort")
+		}
+		if e := db.AfterCommit(tx, hook); !errors.Is(e, db.ErrTransactionContext) {
+			return errors.New("accepted hook after abort")
+		}
+		return nil
+	})
+	if !errors.Is(err, db.ErrTransactionContext) || abortedHooks != 0 {
+		t.Fatalf("explicit abort: %v, hooks=%d", err, abortedHooks)
+	}
+	if n, e := r.Query().Count(ctx); e != nil || n != 0 {
+		t.Fatalf("uncommitted writes visible: %d %v", n, e)
+	}
 	attempts, hooks := 0, 0
 	var expired context.Context
 	err = s.Transaction(ctx, func(tx context.Context) error {

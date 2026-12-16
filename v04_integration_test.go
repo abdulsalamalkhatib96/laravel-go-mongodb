@@ -203,4 +203,41 @@ func TestV04Integration(t *testing.T) {
 	if e != nil || len(names) != 0 {
 		t.Fatalf("rollback did not remove the test collection: %v", e)
 	}
+	// A previous release or operator already owns this populated namespace.
+	existing := database.Collection("existing")
+	if _, e = existing.InsertOne(ctx, bson.M{"_id": "preserve"}); e != nil {
+		t.Fatal(e)
+	}
+	if e = schema.CreateCollection(ctx, "existing", nil); !errors.Is(e, db.ErrCollectionExists) {
+		t.Fatalf("existing collection: %v", e)
+	}
+	downCalled := false
+	collision, e := db.NewMigrator(s, db.Migration{ID: "001_collision", Checksum: "v1",
+		Up:   func(ctx context.Context, ddl *db.Schema) error { return ddl.CreateCollection(ctx, "existing", nil) },
+		Down: func(context.Context, *db.Schema) error { downCalled = true; return errors.New("unexpected rollback") },
+	})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = collision.Up(ctx); !errors.Is(e, db.ErrMigrationDirty) || !errors.Is(e, db.ErrCollectionExists) {
+		t.Fatalf("migration collision: %v", e)
+	}
+	if e = collision.Rollback(ctx, 1); !errors.Is(e, db.ErrMigrationLocked) || downCalled {
+		t.Fatalf("expected a retained migration lock: %v", e)
+	}
+	// The fixture owns the single completed runner and verified no DDL was applied.
+	lockInfo, lockErr := collision.LockInfo(ctx)
+	if lockErr != nil {
+		t.Fatal(lockErr)
+	}
+	if e = collision.RecoverLock(ctx, lockInfo.Owner); e != nil {
+		t.Fatal(e)
+	}
+	if e = collision.Rollback(ctx, 1); !errors.Is(e, db.ErrMigrationDirty) || downCalled {
+		t.Fatalf("unsafe rollback: %v", e)
+	}
+	if e = existing.FindOne(ctx, bson.M{"_id": "preserve"}).Err(); e != nil {
+		t.Fatal(e)
+	}
+
 }

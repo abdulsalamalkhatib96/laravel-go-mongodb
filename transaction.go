@@ -29,10 +29,11 @@ func (e *PostCommitError) Unwrap() error { return e.Err }
 type transactionKey struct{}
 
 type transactionAttempt struct {
-	client *mongo.Client
-	mu     sync.Mutex
-	sealed bool
-	hooks  []func(context.Context) error
+	client  *mongo.Client
+	session *mongo.Session
+	mu      sync.Mutex
+	sealed  bool
+	hooks   []func(context.Context) error
 }
 
 func transactionFrom(ctx context.Context) *transactionAttempt {
@@ -40,10 +41,10 @@ func transactionFrom(ctx context.Context) *transactionAttempt {
 	return a
 }
 
-func (a *transactionAttempt) active() bool {
+func (a *transactionAttempt) active(ctx context.Context) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return !a.sealed
+	return !a.sealed && a.session != nil && mongo.SessionFromContext(ctx) == a.session && a.session.TransactionRunning()
 }
 
 func (a *transactionAttempt) add(fn func(context.Context) error) error {
@@ -98,7 +99,7 @@ func AfterCommit(ctx context.Context, fn func(context.Context) error) error {
 		return ErrInvalidQuery
 	}
 	a := transactionFrom(ctx)
-	if a == nil || mongo.SessionFromContext(ctx) == nil {
+	if a == nil || !a.active(ctx) {
 		return ErrTransactionContext
 	}
 	return a.add(fn)

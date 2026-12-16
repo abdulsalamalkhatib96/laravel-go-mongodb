@@ -119,7 +119,13 @@ func TestReferenceApplication(t *testing.T) {
 	check(e)
 	_, e = wallets.InsertMany(ctx, []refBalance{{"source", "north", opening}, {"other", "south", opening}})
 	check(e)
-	app.GetJSON("/api/wallet").AssertOK().AssertSee("100.00")
+	assertBalance := func(want string) {
+		t.Helper()
+		if got := app.GetJSON("/api/wallet").AssertOK().Body; got != want {
+			t.Fatalf("balance %q, expected %q", got, want)
+		}
+	}
+	assertBalance("100.00")
 	if _, e := wallets.Find(ctx, "other"); !errors.Is(e, db.ErrNotFound) {
 		t.Fatal("tenant mismatch")
 	}
@@ -148,16 +154,23 @@ func TestReferenceApplication(t *testing.T) {
 	if !mongo.IsDuplicateKeyError(reserve("source", "first")) {
 		t.Fatal("duplicate reference accepted")
 	}
-	results := make(chan error, 9)
+	type outcome struct {
+		ref string
+		err error
+	}
+	results := make(chan outcome, 9)
+	want := map[string]bool{"first": true}
 	for i := 0; i < 9; i++ {
-		go func() { results <- reserve("source", fmt.Sprintf("op-%d", i)) }()
+		go func() { ref := fmt.Sprintf("op-%d", i); results <- outcome{ref, reserve("source", ref)} }()
 	}
 	accepted, denied := 1, 0
 	for range 9 {
-		e = <-results
+		result := <-results
+		e = result.err
 		switch {
 		case e == nil:
 			accepted++
+			want[result.ref] = true
 		case errors.Is(e, rejected):
 			denied++
 		default:
@@ -169,13 +182,31 @@ func TestReferenceApplication(t *testing.T) {
 	if accepted != 8 || denied != 2 || n != 8 || hooks.Load() != 8 {
 		t.Fatal(accepted, denied, n, hooks.Load())
 	}
-	app.GetJSON("/api/wallet").AssertOK().AssertSee("0.00")
+	assertBalance("0.00")
+	all, e := receipts.Query().Get(ctx)
+	check(e)
+	for _, receipt := range all {
+		if receipt.Tenant != "north" || !want[receipt.Reference] {
+			t.Fatal("unexpected or duplicate receipt")
+		}
+		delete(want, receipt.Reference)
+	}
+	if len(want) != 0 {
+		t.Fatal("missing receipt")
+	}
+	south, e := db.Collection[refBalance](service, "wallets", db.WithGlobalScope("tenant", bson.D{{Key: "tenant", Value: "south"}}))
+	check(e)
+	untouched, e := south.Find(ctx, "other")
+	check(e)
+	if untouched.Amount.String() != "100.00" {
+		t.Fatal("other tenant changed")
+	}
 	_, e = wallets.DeleteByID(ctx, "source")
 	check(e)
 	app.GetJSON("/api/wallet").AssertStatus(404)
 	_, e = wallets.Query().OnlyTrashed().Where("_id", "source").RestoreOne(ctx)
 	check(e)
-	app.GetJSON("/api/wallet").AssertOK().AssertSee("0.00")
+	assertBalance("0.00")
 	check(migrator.Rollback(ctx, 1))
 	check(migrator.Up(ctx))
 	app.GetJSON("/api/wallet").AssertStatus(404)

@@ -31,7 +31,8 @@ func NewService(cfg Config) (*Service, error) {
 		return nil, err
 	}
 	// Validate the parsed connection options without opening a client pool. Redact URI details.
-	if err := options.Client().ApplyURI(cfg.URI).Validate(); err != nil {
+	parsed := options.Client().ApplyURI(cfg.URI)
+	if err := parsed.Validate(); err != nil || !parsed.WriteConcern.Acknowledged() {
 		return nil, errors.New("mongodb: invalid connection options")
 	}
 	s := &Service{cfg: cfg, named: make(map[string]*Service, len(cfg.Connections))}
@@ -155,10 +156,18 @@ func (s *Service) Transaction(ctx context.Context, fn func(tx context.Context) e
 	}()
 	var committed *transactionAttempt
 	_, err = session.WithTransaction(ctx, func(tx context.Context) (any, error) {
-		attempt := &transactionAttempt{client: client}
+		attempt := &transactionAttempt{client: client, session: session}
 		committed = attempt
 		defer attempt.seal()
-		return nil, fn(context.WithValue(tx, transactionKey{}, attempt))
+		if err := fn(context.WithValue(tx, transactionKey{}, attempt)); err != nil {
+			return nil, err
+		}
+		// WithTransaction treats a successful explicit abort as nil. Never
+		// dispatch hooks unless the driver still owns the commit decision.
+		if !session.TransactionRunning() {
+			return nil, ErrTransactionContext
+		}
+		return nil, nil
 	}, options.Transaction().SetWriteConcern(writeconcern.Majority()))
 	if err != nil {
 		return err
