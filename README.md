@@ -1,11 +1,17 @@
-# Laravel Go MongoDB
+# ![Laravel Go MongoDB • Typed document queries](https://raw.githubusercontent.com/abdulsalamalkhatib96/abdulsalamalkhatib96/main/banners/mongodb.png)
+
+[![Tagged v0.11.0-beta.1](https://img.shields.io/badge/tag-v0.11.0--beta.1-096879?style=flat-square)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/tree/v0.11.0-beta.1)
+[![CI on main](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-14324c?style=flat-square)](LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/abdulsalamalkhatib96/laravel-go-mongodb.svg)](https://pkg.go.dev/github.com/abdulsalamalkhatib96/laravel-go-mongodb)
+
+[Example](#example) · [All 14 packages](https://github.com/abdulsalamalkhatib96/abdulsalamalkhatib96/blob/main/PACKAGES.md) · [Releases](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/releases) · [Issues](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/issues)
+
+| Tagged version | Go module | Laravel Go target | Status |
+| --- | --- | --- | --- |
+| [v0.11.0-beta.1](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/tree/v0.11.0-beta.1) | 1.27+ | v0.3.0 | Public beta |
 
 > **v0.11.0-beta.1** targets Laravel Go v0.3.0. The previous v0.10.0 beta targets v0.2.0. Review the [upgrade notes](docs/current-release.md) before changing versions.
-
-[![Go CI](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml/badge.svg)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/abdulsalamalkhatib96/laravel-go-mongodb.svg)](https://pkg.go.dev/github.com/abdulsalamalkhatib96/laravel-go-mongodb)
-[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Releases](https://img.shields.io/github/v/release/abdulsalamalkhatib96/laravel-go-mongodb?include_prereleases)](https://github.com/abdulsalamalkhatib96/laravel-go-mongodb/releases)
 
 An independent, early-stage, typed MongoDB ODM foundation for the official Laravel Go framework (`go.laravel.com`). Built on the official MongoDB Go Driver v2; not affiliated with Laravel or MongoDB. The current public version is v0.11.0-beta.1 (beta). Laravel Go is itself pre-1.0. The API may change before v1.0; validate on staging before production. This is not a drop-in replacement for the PHP MongoDB integration.
 
